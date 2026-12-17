@@ -1,82 +1,93 @@
 <!doctype html>
 <html lang="it">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f6ef">
-  <title>Ricette Verdiano</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="theme-color" content="#f8f6ef">
+ <title>Ricette Verdiano</title>
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="style.css">
+ <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+ <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+ <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+ <style>
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+  .brand-avatar{width:52px;height:52px;border-radius:50%;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  .footer-avatar{width:36px;height:36px;border-radius:50%}
+  @media (max-width:600px){.brand-avatar{width:42px;height:42px}}
+ </style>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="#" aria-label="Ricette Verdiano"><span class="brand-mark">V<span>.</span></span><span class="brand-name">RICETTE <b>VERDIANO</b><small data-i18n="brandSubtitle">IL NOSTRO RICETTARIO DI FAMIGLIA</small></span></a>
-    <div class="header-actions"><span id="identity" class="identity"></span><button id="logout" class="text-button hidden" data-i18n="signOut">Esci</button><div class="language-switch" role="group" data-i18n-aria-label="languageLabel" aria-label="Lingua"><button id="langIt" type="button" lang="it" aria-pressed="true">IT <span>🇮🇹</span></button><button id="langEn" type="button" lang="en" aria-pressed="false">EN <span>🇬🇧</span></button></div></div>
-  </header>
-  <main>
-    <p id="status" class="status hidden" role="status" aria-live="polite"></p>
-    <section id="welcome" class="welcome">
-      <div class="welcome-copy">
-        <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="welcomeEyebrow">BUON CIBO, BEI MOMENTI</span></p>
-        <h1 data-i18n-html="welcomeTitle">Le ricette più belle<br>sono <em>quelle condivise.</em></h1>
-        <p class="welcome-description" data-i18n="welcomeDescription">Un posto speciale per custodire i sapori di famiglia, organizzare la tavola e cucinare insieme.</p>
-        <a href="#connection" class="button button-light" data-i18n="getStarted">Cominciamo ↗</a>
-        <div class="welcome-note"><span class="note-icon">✳</span><span data-i18n="welcomeNote">Fatto per le ricette che sanno di casa</span></div>
-      </div>
-      <div class="welcome-image" role="img" data-i18n-aria-label="heroImageAlt" aria-label="Una tavola italiana apparecchiata"><div class="image-caption"><span data-i18n="heroOverline">LA CUCINA DI FAMIGLIA</span><strong data-i18n="heroCaption">Un pizzico d’amore, sempre.</strong></div></div>
-    </section>
-    <div id="connection" class="connection-wrap">
-      <section id="setup" class="panel hidden">
-        <p class="eyebrow" data-i18n="setupEyebrow">PER INIZIARE</p><h2 data-i18n="setupTitle">Connetti Firebase</h2><p class="muted" data-i18n="setupIntro">Configurazione iniziale a cura del proprietario. La famiglia avrà bisogno solo del sito e del proprio accesso.</p>
-        <div class="form-grid"><div><label for="project" data-i18n="projectLabel">ID progetto Firebase</label><input id="project" placeholder="my-family-recipes"></div><div><label for="key" data-i18n="keyLabel">Chiave API web Firebase</label><input id="key" placeholder="AIza..."></div></div>
-        <button id="saveConfig" class="button primary" data-i18n="saveConnection">Salva connessione</button>
-        <details class="setup-details"><summary data-i18n="setupGuide">Configurazione Firebase e regole di sicurezza</summary><ol>
-          <li data-i18n-html="setupStep1">Crea un progetto nella <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a>, registra un’app web e copia <strong>projectId</strong> e <strong>apiKey</strong>.</li>
-          <li data-i18n="setupStep2">In Authentication → Sign-in method, abilita Email/Password. Se necessario, aggiungi il dominio GitHub Pages ai domini autorizzati.</li>
-          <li data-i18n="setupStep3">Crea un database Cloud Firestore e pubblica le seguenti regole, che consentono l’accesso alle ricette solo agli utenti autenticati.</li>
-          <li data-i18n="setupStep4">Per limitare l’accesso, crea gli account di famiglia nella console. La registrazione è disponibile su questa pagina: per un’app solo su invito, rimuovi il pulsante di registrazione e gestisci gli account nella console oppure usa una regola con elenco di utenti autorizzati.</li>
-          <li data-i18n="setupStep5">Pubblica i file su GitHub Pages. Ogni familiare deve inserire lo stesso ID progetto e la stessa chiave API una volta per browser. La chiave web è un identificatore pubblico, non una credenziale amministrativa. Non inserire mai una chiave privata di un account di servizio.</li>
-        </ol><pre>rules_version = '2';
+ <header class="site-header">
+ <a class="brand" href="#" aria-label="Ricette Verdiano"><img class="brand-avatar" src="icons/icon-192.png" alt="" width="52" height="52"><span class="brand-name">RICETTE <b>VERDIANO</b><small data-i18n="brandSubtitle">IL NOSTRO RICETTARIO DI FAMIGLIA</small></span></a>
+ <div class="header-actions"><span id="identity" class="identity"></span><button id="logout" class="text-button hidden" data-i18n="signOut">Esci</button><div class="language-switch" role="group" data-i18n-aria-label="languageLabel" aria-label="Lingua"><button id="langIt" type="button" lang="it" aria-pressed="true">IT <span>🇮🇹</span></button><button id="langEn" type="button" lang="en" aria-pressed="false">EN <span>🇬🇧</span></button></div></div>
+ </header>
+ <main>
+ <p id="status" class="status hidden" role="status" aria-live="polite"></p>
+ <section id="welcome" class="welcome">
+ <div class="welcome-copy">
+ <p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="welcomeEyebrow">BUON CIBO, BEI MOMENTI</span></p>
+ <h1 data-i18n-html="welcomeTitle">Le ricette più belle<br>sono <em>quelle condivise.</em></h1>
+ <p class="welcome-description" data-i18n="welcomeDescription">Un posto speciale per custodire i sapori di famiglia, organizzare la tavola e cucinare insieme.</p>
+ <a href="#connection" class="button button-light" data-i18n="getStarted">Cominciamo ↗</a>
+ <div class="welcome-note"><span class="note-icon">✳</span><span data-i18n="welcomeNote">Fatto per le ricette che sanno di casa</span></div>
+ </div>
+ <div class="welcome-image" role="img" data-i18n-aria-label="heroImageAlt" aria-label="Una tavola italiana apparecchiata"><div class="image-caption"><span data-i18n="heroOverline">LA CUCINA DI FAMIGLIA</span><strong data-i18n="heroCaption">Un pizzico d’amore, sempre.</strong></div></div>
+ </section>
+ <div id="connection" class="connection-wrap">
+ <section id="setup" class="panel hidden">
+ <p class="eyebrow" data-i18n="setupEyebrow">PER INIZIARE</p><h2 data-i18n="setupTitle">Connetti Firebase</h2><p class="muted" data-i18n="setupIntro">Configurazione iniziale a cura del proprietario. La famiglia avrà bisogno solo del sito e del proprio accesso.</p>
+ <div class="form-grid"><div><label for="project" data-i18n="projectLabel">ID progetto Firebase</label><input id="project" placeholder="my-family-recipes"></div><div><label for="key" data-i18n="keyLabel">Chiave API web Firebase</label><input id="key" placeholder="AIza..."></div></div>
+ <button id="saveConfig" class="button primary" data-i18n="saveConnection">Salva connessione</button>
+ <details class="setup-details"><summary data-i18n="setupGuide">Configurazione Firebase e regole di sicurezza</summary><ol>
+ <li data-i18n-html="setupStep1">Crea un progetto nella <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a>, registra un’app web e copia <strong>projectId</strong> e <strong>apiKey</strong>.</li>
+ <li data-i18n="setupStep2">In Authentication → Sign-in method, abilita Email/Password. Se necessario, aggiungi il dominio GitHub Pages ai domini autorizzati.</li>
+ <li data-i18n="setupStep3">Crea un database Cloud Firestore e pubblica le seguenti regole, che consentono l’accesso alle ricette solo agli utenti autenticati.</li>
+ <li data-i18n="setupStep4">Per limitare l’accesso, crea gli account di famiglia nella console. La registrazione è disponibile su questa pagina: per un’app solo su invito, rimuovi il pulsante di registrazione e gestisci gli account nella console oppure usa una regola con elenco di utenti autorizzati.</li>
+ <li data-i18n="setupStep5">Pubblica i file su GitHub Pages. Ogni familiare deve inserire lo stesso ID progetto e la stessa chiave API una volta per browser. La chiave web è un identificatore pubblico, non una credenziale amministrativa. Non inserire mai una chiave privata di un account di servizio.</li>
+ </ol><pre>rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  match /recipes/{recipeId} {
-   allow read, create, update, delete: if request.auth != null;
-  }
+ match /recipes/{recipeId} {
+ allow read, create, update, delete: if request.auth != null;
+ }
  }
 }</pre><p class="small" data-i18n="securityNote">Queste regole consentono a qualsiasi utente autenticato nel progetto Firebase di modificare tutte le ricette. Non usare le regole di test in produzione.</p></details>
-      </section>
-      <section id="auth" class="panel hidden">
-        <p class="eyebrow" data-i18n="authEyebrow">BENTORNATI A CASA</p><h2 data-i18n="authTitle">La cucina di famiglia ti aspetta.</h2><p class="muted" data-i18n="authIntro">Accedi per ritrovare le vostre ricette preferite.</p>
-        <div class="form-grid"><div><label for="email" data-i18n="email">Email</label><input id="email" type="email" autocomplete="email"></div><div><label for="password" data-i18n="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6"></div></div>
-        <div class="actions"><button id="signin" class="button primary" data-i18n="signIn">Accedi</button><button id="signup" class="button outline" data-i18n="createAccount">Crea account</button></div><p class="small muted" data-i18n="authNote">La registrazione è abilitata. Per limitare l’accesso, consulta le note di configurazione.</p>
-      </section>
-    </div>
-    <section id="app" class="hidden">
-      <div class="collection-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="collectionEyebrow">IL NOSTRO RICETTARIO</span></p><h1 data-i18n-html="collectionTitle">A tavola, <em>insieme.</em></h1><p class="muted" data-i18n="collectionIntro">Le ricette di famiglia, tutti i ricordi e tanti nuovi piatti da condividere.</p></div><button id="newRecipe" class="button primary"><span class="plus">+</span> <span data-i18n="addRecipe">Aggiungi ricetta</span></button></div>
-      <div class="collection-toolbar"><div><p class="eyebrow" data-i18n="browseEyebrow">DA CUCINARE CON AMORE</p><h2 data-i18n="allRecipes">Tutte le ricette</h2></div><div class="toolbar-actions"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchLabel" placeholder="Cerca una ricetta..." aria-label="Cerca ricette"></label><button id="starter" class="button subtle" data-i18n="addStarter">Ricetta di esempio</button><button id="export" class="button subtle" data-i18n="export">Esporta</button></div></div>
-      <div id="cards" class="recipe-grid"></div>
-      <section id="detail" class="panel detail hidden">
-        <div class="section-top"><div><p class="eyebrow" data-i18n="recipeEyebrow">DALLA NOSTRA CUCINA</p><h2 id="title"></h2><p id="description" class="muted"></p></div><div class="actions"><button id="edit" class="button outline" data-i18n="edit">Modifica</button><button id="delete" class="button danger" data-i18n="delete">Elimina</button><button id="close" class="icon-button" data-i18n-aria-label="close" aria-label="Chiudi">×</button></div></div>
-        <div class="detail-controls"><div><label for="servings" data-i18n="people">Persone</label><input type="number" id="servings" min="1" max="100" value="5"></div><div><label for="dinner" data-i18n="servingTime">Ora del servizio</label><input type="time" id="dinner" value="20:00"></div></div>
-        <div class="detail-columns"><div><p class="eyebrow" data-i18n="shoppingEyebrow">TUTTO IL NECESSARIO</p><h3 data-i18n="ingredients">Ingredienti</h3><ul id="ingredients" class="ingredient-list"></ul><button id="copyList" class="button outline" data-i18n="copyList">Copia lista della spesa</button></div><div><p class="eyebrow" data-i18n="cookingEyebrow">PASSO DOPO PASSO</p><h3 data-i18n="timeline">In cucina</h3><p class="small muted" data-i18n="timelineHelp">Gli orari sono calcolati a ritroso dal servizio. Le durate sono indicative: prevedi tempo extra per preparazione e imprevisti.</p><div id="steps"></div></div></div>
-      </section>
-      <section id="editor" class="panel editor hidden">
-        <div class="section-top"><div><p class="eyebrow" data-i18n="editorEyebrow">DAL TUO RICETTARIO</p><h2 id="editorHeading"></h2><p class="muted" data-i18n="editorIntro">Conserva una ricetta da condividere con tutta la famiglia.</p></div><button id="cancelTop" class="icon-button" data-i18n-aria-label="close" aria-label="Chiudi">×</button></div>
-        <div class="form-grid"><div><label for="originalLanguage" data-i18n="originalLanguage">Lingua originale</label><select id="originalLanguage"><option value="it">Italiano</option><option value="en">English</option></select></div><div><label for="base" data-i18n="baseServings">Porzioni della ricetta</label><input id="base" type="number" min="1" max="100" value="5"></div></div>
-        <label for="name" data-i18n="recipeName">Nome della ricetta</label><input id="name" required>
-        <label for="desc" data-i18n="description">Descrizione</label><textarea id="desc" rows="2"></textarea>
-        <label for="image" data-i18n="imageUrl">URL della fotografia (facoltativo)</label><input id="image" type="url" placeholder="https://...">
-        <label for="ingText" data-i18n="ingredientsFormat">Ingredienti (uno per riga: quantità | unità | ingrediente)</label><textarea id="ingText" rows="6" data-i18n-placeholder="ingredientsPlaceholder"></textarea>
-        <label for="stepText" data-i18n="stepsFormat">Preparazione (un passaggio per riga: minuti | istruzione)</label><textarea id="stepText" rows="7" data-i18n-placeholder="stepsPlaceholder"></textarea>
-        <details class="translation-details"><summary id="translationHeading"></summary><p class="small muted" data-i18n="translationHelp">Facoltativo. Lascia vuoti i campi senza traduzione: verrà mostrato il testo originale. Per ingredienti e passaggi usa lo stesso formato sopra.</p>
-          <label for="translatedName" data-i18n="translatedName">Nome tradotto</label><input id="translatedName"><label for="translatedDesc" data-i18n="translatedDesc">Descrizione tradotta</label><textarea id="translatedDesc" rows="2"></textarea><label for="translatedIngredients" data-i18n="translatedIngredients">Ingredienti tradotti</label><textarea id="translatedIngredients" rows="6"></textarea><label for="translatedSteps" data-i18n="translatedSteps">Preparazione tradotta</label><textarea id="translatedSteps" rows="7"></textarea>
-        </details><div class="actions editor-actions"><button id="saveRecipe" class="button primary" data-i18n="saveRecipe">Salva ricetta</button><button id="cancel" class="button outline" data-i18n="cancel">Annulla</button></div>
-      </section>
-    </section>
-  </main>
-  <footer><span class="footer-brand">V<span>.</span></span><p data-i18n="footer">Fatto con amore, da condividere a tavola.</p><span data-i18n="footerTag">RICETTE VERDIANO · FATTO CON AMORE</span></footer>
-  <script src="app.js"></script>
+ </section>
+ <section id="auth" class="panel hidden">
+ <p class="eyebrow" data-i18n="authEyebrow">BENTORNATI A CASA</p><h2 data-i18n="authTitle">La cucina di famiglia ti aspetta.</h2><p class="muted" data-i18n="authIntro">Accedi per ritrovare le vostre ricette preferite.</p>
+ <div class="form-grid"><div><label for="email" data-i18n="email">Email</label><input id="email" type="email" autocomplete="email"></div><div><label for="password" data-i18n="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6"></div></div>
+ <div class="actions"><button id="signin" class="button primary" data-i18n="signIn">Accedi</button><button id="signup" class="button outline" data-i18n="createAccount">Crea account</button></div><p class="small muted" data-i18n="authNote">La registrazione è abilitata. Per limitare l’accesso, consulta le note di configurazione.</p>
+ </section>
+ </div>
+ <section id="app" class="hidden">
+ <div class="collection-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="collectionEyebrow">IL NOSTRO RICETTARIO</span></p><h2 data-i18n-html="collectionTitle">A tavola, <em>insieme.</em></h2><p class="muted" data-i18n="collectionIntro">Le ricette di famiglia, tutti i ricordi e tanti nuovi piatti da condividere.</p></div><button id="newRecipe" class="button primary"><span class="plus">+</span> <span data-i18n="addRecipe">Aggiungi ricetta</span></button></div>
+ <div class="collection-toolbar"><div><p class="eyebrow" data-i18n="browseEyebrow">DA CUCINARE CON AMORE</p><h2 data-i18n="allRecipes">Tutte le ricette</h2></div><div class="toolbar-actions"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchLabel" placeholder="Cerca una ricetta..." aria-label="Cerca ricette"></label><button id="starter" class="button subtle" data-i18n="addStarter">Ricetta di esempio</button><button id="export" class="button subtle" data-i18n="export">Esporta</button></div></div>
+ <div id="cards" class="recipe-grid"></div>
+ <section id="detail" class="panel detail hidden">
+ <div class="section-top"><div><p class="eyebrow" data-i18n="recipeEyebrow">DALLA NOSTRA CUCINA</p><h2 id="title"></h2><p id="description" class="muted"></p></div><div class="actions"><button id="edit" class="button outline" data-i18n="edit">Modifica</button><button id="delete" class="button danger" data-i18n="delete">Elimina</button><button id="close" class="icon-button" data-i18n-aria-label="close" aria-label="Chiudi">×</button></div></div>
+ <div class="detail-controls"><div><label for="servings" data-i18n="people">Persone</label><input type="number" id="servings" min="1" max="100" value="5"></div><div><label for="dinner" data-i18n="servingTime">Ora del servizio</label><input type="time" id="dinner" value="20:00"></div></div>
+ <div class="detail-columns"><div><p class="eyebrow" data-i18n="shoppingEyebrow">TUTTO IL NECESSARIO</p><h3 data-i18n="ingredients">Ingredienti</h3><ul id="ingredients" class="ingredient-list"></ul><button id="copyList" class="button outline" data-i18n="copyList">Copia lista della spesa</button></div><div><p class="eyebrow" data-i18n="cookingEyebrow">PASSO DOPO PASSO</p><h3 data-i18n="timeline">In cucina</h3><p class="small muted" data-i18n="timelineHelp">Gli orari sono calcolati a ritroso dal servizio. Le durate sono indicative: prevedi tempo extra per preparazione e imprevisti.</p><div id="steps"></div></div></div>
+ </section>
+ <section id="editor" class="panel editor hidden">
+ <div class="section-top"><div><p class="eyebrow" data-i18n="editorEyebrow">DAL TUO RICETTARIO</p><h2 id="editorHeading"></h2><p class="muted" data-i18n="editorIntro">Conserva una ricetta da condividere con tutta la famiglia.</p></div><button id="cancelTop" class="icon-button" data-i18n-aria-label="close" aria-label="Chiudi">×</button></div>
+ <div class="form-grid"><div><label for="originalLanguage" data-i18n="originalLanguage">Lingua originale</label><select id="originalLanguage"><option value="it">Italiano</option><option value="en">English</option></select></div><div><label for="base" data-i18n="baseServings">Porzioni della ricetta</label><input id="base" type="number" min="1" max="100" value="5"></div></div>
+ <label for="name" data-i18n="recipeName">Nome della ricetta</label><input id="name" required>
+ <label for="desc" data-i18n="description">Descrizione</label><textarea id="desc" rows="2"></textarea>
+ <label for="image" data-i18n="imageUrl">URL della fotografia (facoltativo)</label><input id="image" type="url" placeholder="https://...">
+ <label for="ingText" data-i18n="ingredientsFormat">Ingredienti (uno per riga: quantità | unità | ingrediente)</label><textarea id="ingText" rows="6" data-i18n-placeholder="ingredientsPlaceholder"></textarea>
+ <label for="stepText" data-i18n="stepsFormat">Preparazione (un passaggio per riga: minuti | istruzione)</label><textarea id="stepText" rows="7" data-i18n-placeholder="stepsPlaceholder"></textarea>
+ <details class="translation-details"><summary id="translationHeading"></summary><p class="small muted" data-i18n="translationHelp">Facoltativo. Lascia vuoti i campi senza traduzione: verrà mostrato il testo originale. Per ingredienti e passaggi usa lo stesso formato sopra.</p>
+ <label for="translatedName" data-i18n="translatedName">Nome tradotto</label><input id="translatedName"><label for="translatedDesc" data-i18n="translatedDesc">Descrizione tradotta</label><textarea id="translatedDesc" rows="2"></textarea><label for="translatedIngredients" data-i18n="translatedIngredients">Ingredienti tradotti</label><textarea id="translatedIngredients" rows="6"></textarea><label for="translatedSteps" data-i18n="translatedSteps">Preparazione tradotta</label><textarea id="translatedSteps" rows="7"></textarea>
+ </details><div class="actions editor-actions"><button id="saveRecipe" class="button primary" data-i18n="saveRecipe">Salva ricetta</button><button id="cancel" class="button outline" data-i18n="cancel">Annulla</button></div>
+ </section>
+ </section>
+ </main>
+ <footer><img class="footer-avatar" src="icons/icon-192.png" alt="" width="36" height="36"><p data-i18n="footer">Fatto con amore, da condividere a tavola.</p><span data-i18n="footerTag">RICETTE VERDIANO · FATTO CON AMORE</span></footer>
+ <script src="app.js"></script>
+</body>
+</html>
 </body>
 </html>
