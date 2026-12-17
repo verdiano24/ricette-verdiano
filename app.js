@@ -1,0 +1,217 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const translations = {
+    it: {
+      languageLabel:'Lingua', brandSubtitle:'IL NOSTRO RICETTARIO DI FAMIGLIA', signOut:'Esci', welcomeEyebrow:'BUON CIBO, BEI MOMENTI', welcomeTitle:'Le ricette più belle<br>sono <em>quelle condivise.</em>', welcomeDescription:'Un posto speciale per custodire i sapori di famiglia, organizzare la tavola e cucinare insieme.', getStarted:'Cominciamo ↗', welcomeNote:'Fatto per le ricette che sanno di casa', heroImageAlt:'Una tavola italiana apparecchiata', heroOverline:'LA CUCINA DI FAMIGLIA', heroCaption:'Un pizzico d’amore, sempre.',
+      setupEyebrow:'PER INIZIARE', setupTitle:'Connetti Firebase', setupIntro:'Configurazione iniziale a cura del proprietario. La famiglia avrà bisogno solo del sito e del proprio accesso.', projectLabel:'ID progetto Firebase', keyLabel:'Chiave API web Firebase', saveConnection:'Salva connessione', setupGuide:'Configurazione Firebase e regole di sicurezza', setupStep1:'Crea un progetto nella <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a>, registra un’app web e copia <strong>projectId</strong> e <strong>apiKey</strong>.', setupStep2:'In Authentication → Sign-in method, abilita Email/Password. Se necessario, aggiungi il dominio GitHub Pages ai domini autorizzati.', setupStep3:'Crea un database Cloud Firestore e pubblica le seguenti regole, che consentono l’accesso alle ricette solo agli utenti autenticati.', setupStep4:'Per limitare l’accesso, crea gli account di famiglia nella console. La registrazione è disponibile su questa pagina: per un’app solo su invito, rimuovi il pulsante di registrazione e gestisci gli account nella console oppure usa una regola con elenco di utenti autorizzati.', setupStep5:'Pubblica i file su GitHub Pages. Ogni familiare deve inserire lo stesso ID progetto e la stessa chiave API una volta per browser. La chiave web è un identificatore pubblico, non una credenziale amministrativa. Non inserire mai una chiave privata di un account di servizio.', securityNote:'Queste regole consentono a qualsiasi utente autenticato nel progetto Firebase di modificare tutte le ricette. Non usare le regole di test in produzione.',
+      authEyebrow:'BENTORNATI A CASA', authTitle:'La cucina di famiglia ti aspetta.', authIntro:'Accedi per ritrovare le vostre ricette preferite.', email:'Email', password:'Password', signIn:'Accedi', createAccount:'Crea account', authNote:'La registrazione è abilitata. Per limitare l’accesso, consulta le note di configurazione.',
+      collectionEyebrow:'IL NOSTRO RICETTARIO', collectionTitle:'A tavola, <em>insieme.</em>', collectionIntro:'Le ricette di famiglia, tutti i ricordi e tanti nuovi piatti da condividere.', addRecipe:'Aggiungi ricetta', browseEyebrow:'DA CUCINARE CON AMORE', allRecipes:'Tutte le ricette', searchPlaceholder:'Cerca una ricetta...', searchLabel:'Cerca ricette', addStarter:'Ricetta di esempio', export:'Esporta', recipeEyebrow:'DALLA NOSTRA CUCINA', edit:'Modifica', delete:'Elimina', close:'Chiudi', people:'Persone', servingTime:'Ora del servizio', shoppingEyebrow:'TUTTO IL NECESSARIO', ingredients:'Ingredienti', copyList:'Copia lista della spesa', cookingEyebrow:'PASSO DOPO PASSO', timeline:'In cucina', timelineHelp:'Gli orari sono calcolati a ritroso dal servizio. Le durate sono indicative: prevedi tempo extra per preparazione e imprevisti.',
+      editorEyebrow:'DAL TUO RICETTARIO', editorIntro:'Conserva una ricetta da condividere con tutta la famiglia.', originalLanguage:'Lingua originale', baseServings:'Porzioni della ricetta', recipeName:'Nome della ricetta', description:'Descrizione', imageUrl:'URL della fotografia (facoltativo)', ingredientsFormat:'Ingredienti (uno per riga: quantità | unità | ingrediente)', ingredientsPlaceholder:'600 | g | Spaghettoni\n5 | spicchi | Aglio', stepsFormat:'Preparazione (un passaggio per riga: minuti | istruzione)', stepsPlaceholder:'10 | Prepara gli ingredienti\n15 | Cuoci la pasta', translationHelp:'Facoltativo. Lascia vuoti i campi senza traduzione: verrà mostrato il testo originale. Per ingredienti e passaggi usa lo stesso formato sopra.', translatedName:'Nome tradotto', translatedDesc:'Descrizione tradotta', translatedIngredients:'Ingredienti tradotti', translatedSteps:'Preparazione tradotta', saveRecipe:'Salva ricetta', cancel:'Annulla', footer:'Fatto con amore, da condividere a tavola.', footerTag:'RICETTE VERDIANO · FATTO CON AMORE',
+      translationTo:'Traduzione in {language} (facoltativa)', italian:'italiano', english:'inglese', editRecipe:'Modifica ricetta', newRecipe:'Aggiungi ricetta', servings:'{count} porzioni', noRecipes:'Nessuna ricetta ancora. Aggiungi la prima ricetta!', noResults:'Nessuna ricetta trovata. Prova un’altra ricerca.', cardEyebrow:'RICETTA DI FAMIGLIA', estimated:'Inizio previsto: {start} · Servizio: {end}', timerStart:'Avvia timer', timerStop:'Ferma', timerFinished:'Timer terminato: {step}', signedIn:'Accesso effettuato', signedOut:'Disconnessione effettuata', connectionSaved:'Connessione salvata. Accedi per continuare.', saved:'Ricetta salvata', deleted:'Ricetta eliminata', copied:'Lista della spesa copiata', starterLoaded:'Ricetta di esempio caricata. Salvala per condividerla.', deleteConfirm:'Eliminare questa ricetta per tutti?', loadError:'Impossibile caricare le ricette: {error}', genericError:'Errore: {error}', invalidConfig:'Inserisci un ID progetto e una chiave API web Firebase validi.', configureFirst:'Configura prima Firebase.', invalidLogin:'Inserisci un’email e una password di almeno 6 caratteri.', signInRequired:'Effettua l’accesso.', sessionExpired:'Sessione scaduta. Accedi di nuovo.', invalidRecipe:'Inserisci un nome e un numero di porzioni intero tra 1 e 100.', missingLines:'Aggiungi almeno un ingrediente e un passaggio.', invalidLine:'Riga {line} non valida: usa il formato richiesto con |.', invalidNumber:'Quantità o durata non valida alla riga {line}.', missingDescription:'Descrizione mancante alla riga {line}.', translationMismatch:'Le traduzioni di ingredienti e passaggi devono avere lo stesso numero di righe e le stesse quantità o durate degli originali.', invalidImage:'Inserisci un URL della fotografia che inizi con http:// o https://.', unknownError:'Si è verificato un errore imprevisto.', networkError:'Impossibile contattare il servizio. Controlla la connessione.', firebaseError:'Errore del servizio ({code}).', authInvalid:'Email o password non corretti.', emailExists:'Questa email è già registrata.', weakPassword:'La password è troppo debole.', invalidEmail:'L’indirizzo email non è valido.', permissionDenied:'Non hai il permesso di eseguire questa operazione.', tooMany:'Troppi tentativi. Riprova più tardi.', clipboardError:'Impossibile copiare la lista. Verifica i permessi del browser.'
+    },
+    en: {
+      languageLabel:'Language', brandSubtitle:'OUR FAMILY RECIPE BOOK', signOut:'Sign out', welcomeEyebrow:'GOOD FOOD, GOOD MOMENTS', welcomeTitle:'The best recipes<br>are <em>shared together.</em>', welcomeDescription:'A special place to keep family flavours, plan your table and cook together.', getStarted:'Let’s begin ↗', welcomeNote:'Made for recipes that taste like home', heroImageAlt:'An Italian table set for a meal', heroOverline:'THE FAMILY KITCHEN', heroCaption:'A little love, always.',
+      setupEyebrow:'GETTING STARTED', setupTitle:'Connect Firebase', setupIntro:'One-time setup by the owner. Your family only needs the website and their own login.', projectLabel:'Firebase project ID', keyLabel:'Firebase web API key', saveConnection:'Save connection', setupGuide:'Firebase setup and security rules', setupStep1:'Create a project in the <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a>, register a web app and copy its <strong>projectId</strong> and <strong>apiKey</strong>.', setupStep2:'Enable Email/Password under Authentication → Sign-in method. Add your GitHub Pages domain to authorized domains if needed.', setupStep3:'Create a Cloud Firestore database and publish the rules below, which allow only authenticated users to access recipes.', setupStep4:'To limit membership, create family accounts in the console. Registration is available on this page: for an invite-only app, remove the sign-up button and manage accounts in the console or use an allowlist rule.', setupStep5:'Publish the files on GitHub Pages. Each family member must enter the same project ID and web API key once per browser. The web key is a public identifier, not an administrator credential. Never enter a service-account private key.', securityNote:'These rules allow any authenticated user in this Firebase project to edit all recipes. Do not use test-mode rules in production.',
+      authEyebrow:'WELCOME HOME', authTitle:'The family kitchen awaits.', authIntro:'Sign in to find your favourite recipes.', email:'Email', password:'Password', signIn:'Sign in', createAccount:'Create account', authNote:'Registration is enabled. See the setup notes to restrict access.',
+      collectionEyebrow:'OUR RECIPE BOOK', collectionTitle:'At the table, <em>together.</em>', collectionIntro:'Family recipes, treasured memories and new dishes to share.', addRecipe:'Add recipe', browseEyebrow:'MADE WITH LOVE', allRecipes:'All recipes', searchPlaceholder:'Find a recipe...', searchLabel:'Search recipes', addStarter:'Example recipe', export:'Export', recipeEyebrow:'FROM OUR KITCHEN', edit:'Edit', delete:'Delete', close:'Close', people:'People', servingTime:'Serving time', shoppingEyebrow:'EVERYTHING YOU NEED', ingredients:'Ingredients', copyList:'Copy shopping list', cookingEyebrow:'STEP BY STEP', timeline:'In the kitchen', timelineHelp:'Times are calculated backwards from serving time. Durations are estimates; allow extra time for preparation and delays.',
+      editorEyebrow:'FROM YOUR RECIPE BOOK', editorIntro:'Save a recipe to share with the whole family.', originalLanguage:'Original language', baseServings:'Recipe servings', recipeName:'Recipe name', description:'Description', imageUrl:'Photo URL (optional)', ingredientsFormat:'Ingredients (one per line: quantity | unit | ingredient)', ingredientsPlaceholder:'600 | g | Spaghettoni\n5 | cloves | Garlic', stepsFormat:'Preparation (one step per line: minutes | instruction)', stepsPlaceholder:'10 | Prepare the ingredients\n15 | Cook the pasta', translationHelp:'Optional. Leave untranslated fields blank to show the original text. Use the same format above for ingredients and steps.', translatedName:'Translated name', translatedDesc:'Translated description', translatedIngredients:'Translated ingredients', translatedSteps:'Translated preparation', saveRecipe:'Save recipe', cancel:'Cancel', footer:'Made with love, to share at the table.', footerTag:'RICETTE VERDIANO · MADE WITH LOVE',
+      translationTo:'{language} translation (optional)', italian:'Italian', english:'English', editRecipe:'Edit recipe', newRecipe:'Add recipe', servings:'{count} servings', noRecipes:'No recipes yet. Add your first recipe!', noResults:'No recipes found. Try another search.', cardEyebrow:'FAMILY RECIPE', estimated:'Estimated start: {start} · Serve: {end}', timerStart:'Start timer', timerStop:'Stop', timerFinished:'Timer finished: {step}', signedIn:'Signed in', signedOut:'Signed out', connectionSaved:'Connection saved. Sign in to continue.', saved:'Recipe saved', deleted:'Recipe deleted', copied:'Shopping list copied', starterLoaded:'Example recipe loaded. Save it to share it.', deleteConfirm:'Delete this recipe for everyone?', loadError:'Cannot load recipes: {error}', genericError:'Error: {error}', invalidConfig:'Enter a valid Firebase project ID and web API key.', configureFirst:'Configure Firebase first.', invalidLogin:'Enter an email and a password of at least 6 characters.', signInRequired:'Please sign in.', sessionExpired:'Session expired. Sign in again.', invalidRecipe:'Enter a name and a whole number of servings between 1 and 100.', missingLines:'Add at least one ingredient and step.', invalidLine:'Invalid line {line}: use the requested format with | separators.', invalidNumber:'Invalid quantity or duration on line {line}.', missingDescription:'Missing description on line {line}.', translationMismatch:'Translated ingredients and steps must have the same number of lines and the same quantities or durations as the originals.', invalidImage:'Enter a photo URL starting with http:// or https://.', unknownError:'An unexpected error occurred.', networkError:'Unable to reach the service. Check your connection.', firebaseError:'Service error ({code}).', authInvalid:'Incorrect email or password.', emailExists:'This email is already registered.', weakPassword:'The password is too weak.', invalidEmail:'The email address is invalid.', permissionDenied:'You do not have permission to perform this action.', tooMany:'Too many attempts. Try again later.', clipboardError:'Could not copy the list. Check your browser permissions.'
+    }
+  };
+  let language = localStorage.getItem('recipeLanguage') === 'en' ? 'en' : 'it';
+  const t = (key, params = {}) => (translations[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
+  const show = (id, yes) => $(id).classList.toggle('hidden', !yes);
+  let status = null;
+  function message(key, params = {}) { status = {key, params}; $('status').textContent = t(key, params); show('status', true); }
+  function localize() {
+    document.documentElement.lang = language;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
+    $('langIt').setAttribute('aria-pressed', String(language === 'it'));
+    $('langEn').setAttribute('aria-pressed', String(language === 'en'));
+    if (status) $('status').textContent = t(status.key, status.params);
+    $('editorHeading').textContent = t(editing ? 'editRecipe' : 'newRecipe');
+    updateTranslationHeading();
+    renderCards();
+    if (selected) renderDetail();
+  }
+  let config = null, session = null, recipes = [], selected = null, editing = null;
+  let checkedSteps = new Set(), timers = new Map();
+  try { config = JSON.parse(localStorage.getItem('recipeConfig') || 'null'); } catch { config = null; }
+  try { session = JSON.parse(sessionStorage.getItem('recipeSession') || 'null'); } catch { session = null; }
+  const seed = {name:'Spaghettoni con bisque di gamberi, vongole e pomodorini',description:'Italian seafood pasta with concentrated prawn-shell stock, clams and datterini. No cream.',base:5,ingredients:[[600,'g','Spaghettoni'],[550,'g','Whole prawns, heads on'],[450,'g','Shrimp meat'],[1,'kg','Live vongole'],[400,'g','Datterini tomatoes'],[5,'cloves','Garlic'],[250,'ml','Dry white wine'],[100,'ml','Extra virgin olive oil'],[1,'bunch','Parsley'],[1,'','Fresh chilli']],steps:[[15,'Peel prawns and shrimp; reserve heads and shells. Refrigerate the meat.'],[5,'Prepare garlic, parsley stems, tomatoes, wine and water.'],[8,'Toast shells and heads with garlic and olive oil, crushing heads.'],[5,'Deglaze with white wine; add a few tomatoes.'],[25,'Add about 800 ml water and gently simmer the shell stock.'],[7,'Strain through a fine sieve, pressing solids.'],[15,'Reduce stock to roughly 400–500 ml; do not salt yet.'],[10,'Cook cleaned vongole with garlic and wine, removing as they open. Discard unopened clams.'],[10,'Filter clam liquor; remove most clam meat from shells.'],[10,'Cook remaining datterini with garlic, chilli and olive oil.'],[5,'Add bisque and clam liquor gradually, tasting for salt.'],[10,'Prepare serving dishes and pasta station.'],[8,'Bring pasta water to a boil; reheat sauce.'],[10,'Boil pasta until about three minutes short of al dente (adjust to package).'],[3,'Finish pasta in sauce with raw shrimp and enough pasta water; cook shrimp fully.'],[2,'Add cooked clams, emulsify with olive oil and parsley, and plate immediately.']],originalLanguage:'en'};
+  function validConfig() { return config && /^[a-z0-9-]+$/.test(config.project) && /^AIza[\w-]+$/.test(config.key); }
+  function init() {
+    if (config) { $('project').value = config.project || ''; $('key').value = config.key || ''; }
+    show('setup', !validConfig()); show('auth', !!validConfig() && !session); show('app', !!validConfig() && !!session);
+    show('welcome', !session); show('logout', !!session); $('identity').textContent = session?.email || '';
+    if (session && validConfig()) loadRecipes();
+  }
+  function serviceError(data) {
+    const code = String(data?.error?.message || data?.error?.status || '').split(' : ')[0];
+    const map = {INVALID_LOGIN_CREDENTIALS:'authInvalid', INVALID_PASSWORD:'authInvalid', EMAIL_NOT_FOUND:'authInvalid', EMAIL_EXISTS:'emailExists', WEAK_PASSWORD:'weakPassword', INVALID_EMAIL:'invalidEmail', PERMISSION_DENIED:'permissionDenied', TOO_MANY_ATTEMPTS_TRY_LATER:'tooMany'};
+    return map[code] ? t(map[code]) : code ? t('firebaseError', {code}) : t('unknownError');
+  }
+  async function request(url, options) {
+    let response;
+    try { response = await fetch(url, options); } catch { throw Error(t('networkError')); }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) { const error = Error(serviceError(data)); error.status = response.status; throw error; }
+    return data;
+  }
+  async function authCall(mode) {
+    if (!validConfig()) throw Error(t('configureFirst'));
+    const email = $('email').value.trim(), password = $('password').value;
+    if (!email || password.length < 6) throw Error(t('invalidLogin'));
+    const endpoint = mode === 'signup' ? 'signUp' : 'signInWithPassword';
+    const data = await request('https://identitytoolkit.googleapis.com/v1/accounts:' + endpoint + '?key=' + encodeURIComponent(config.key), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,returnSecureToken:true})});
+    session = {email:data.email,idToken:data.idToken,refreshToken:data.refreshToken,expires:Date.now()+Number(data.expiresIn)*1000-60000};
+    sessionStorage.setItem('recipeSession', JSON.stringify(session)); $('password').value = ''; init(); message('signedIn');
+  }
+  async function token() {
+    if (!session) throw Error(t('signInRequired'));
+    if (Date.now() < session.expires) return session.idToken;
+    let data;
+    try { data = await request('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(config.key), {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:session.refreshToken})}); }
+    catch (error) {
+      if (error.status === 400 || error.status === 401) {
+        session=null; sessionStorage.removeItem('recipeSession'); recipes=[]; selected=null; resetCooking();
+        show('detail',false); show('editor',false); init(); throw Error(t('sessionExpired'));
+      }
+      throw error;
+    }
+    session.idToken=data.id_token; session.refreshToken=data.refresh_token; session.expires=Date.now()+Number(data.expires_in)*1000-60000;
+    sessionStorage.setItem('recipeSession',JSON.stringify(session)); return session.idToken;
+  }
+  const url = () => `https://firestore.googleapis.com/v1/projects/${config.project}/databases/(default)/documents/recipes`;
+  async function db(path='', options={}) { return request(url()+path, {...options,headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json',...(options.headers||{})}}); }
+  async function loadRecipes() {
+    try {
+      let docs = [], page = '';
+      do { const data = await db('?pageSize=1000' + (page ? '&pageToken='+encodeURIComponent(page) : '')); docs.push(...(data.documents || [])); page = data.nextPageToken || ''; } while (page);
+      recipes = docs.map(doc => { try { return {...JSON.parse(doc.fields.payload.stringValue),id:doc.name.split('/').pop()}; } catch { return null; } }).filter(r => r?.name);
+      renderCards();
+    } catch (error) { message('loadError',{error:error.message}); }
+  }
+  function localized(recipe) {
+    const translated = language === recipe.originalLanguage ? {} : recipe.translations?.[language] || {};
+    return {...recipe, name:translated.name || recipe.name, description:translated.description || recipe.description, ingredients:translated.ingredients?.length ? translated.ingredients : recipe.ingredients, steps:translated.steps?.length ? translated.steps : recipe.steps};
+  }
+  function imageUrl(value) { try { const u = new URL(value); return ['http:','https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } }
+  function renderCards() {
+    const box=$('cards'); box.replaceChildren();
+    const q=$('search').value.trim().toLocaleLowerCase(language);
+    const filtered=recipes.filter(r => { const item=localized(r); return [r.name,r.description,item.name,item.description].join(' ').toLocaleLowerCase(language).includes(q); });
+    if (!filtered.length) { const p=document.createElement('p'); p.className='empty'; p.textContent=t(recipes.length ? 'noResults' : 'noRecipes'); box.append(p); }
+    for (const recipe of filtered) {
+      const r=localized(recipe), card=document.createElement('button'); card.className='recipe-card'; card.type='button';
+      const photo=document.createElement('div'); photo.className='recipe-image';
+      const src=imageUrl(r.image);
+      if (src) { const img=document.createElement('img'); img.src=src; img.alt=''; img.loading='lazy'; img.onerror=()=>{photo.replaceChildren(document.createTextNode('V.'));}; photo.append(img); } else photo.textContent='V.';
+      const content=document.createElement('div'); content.className='recipe-content';
+      const eyebrow=document.createElement('div'); eyebrow.className='eyebrow'; eyebrow.textContent=t('cardEyebrow');
+      const title=document.createElement('h3'); title.textContent=r.name;
+      const desc=document.createElement('p'); desc.textContent=r.description || '';
+      const meta=document.createElement('div'); meta.className='card-meta'; meta.textContent=t('servings',{count:r.base});
+      content.append(eyebrow,title,desc,meta); card.append(photo,content); card.addEventListener('click',()=>openRecipe(r.id)); box.append(card);
+    }
+  }
+  const format = n => Number(n.toFixed(2)).toLocaleString(language,{maximumFractionDigits:2});
+  const validN = (x,min,max) => { const n=Number(x); return Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : min; };
+  const clock = m => { m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+  function resetCooking() { checkedSteps.clear(); for (const timer of timers.values()) clearInterval(timer.interval); timers.clear(); }
+  function openRecipe(id) {
+    selected=recipes.find(r=>r.id===id); if (!selected) return;
+    resetCooking(); show('editor',false); show('detail',true); $('servings').value=selected.base; renderDetail(); $('detail').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function renderDetail() {
+    if (!selected) return;
+    const r=localized(selected), count=validN($('servings').value,1,100), ratio=count/r.base;
+    $('title').textContent=r.name; $('description').textContent=r.description || '';
+    const ul=$('ingredients'); ul.replaceChildren();
+    for (const [n,u,name] of r.ingredients) { const li=document.createElement('li'); li.textContent=(n?format(n*ratio)+' ':'')+(u?u+' ':'')+name; ul.append(li); }
+    const [hours,minutes]=($('dinner').value || '20:00').split(':').map(Number), end=hours*60+minutes;
+    const total=r.steps.reduce((sum,step)=>sum+Number(step[0]),0), steps=$('steps'); steps.replaceChildren();
+    const summary=document.createElement('p'); summary.className='timeline-summary'; summary.textContent=t('estimated',{start:clock(end-total),end:clock(end)}); steps.append(summary);
+    let time=end-total;
+    r.steps.forEach(([duration,text],i)=>{
+      const row=document.createElement('div'); row.className='step'; row.classList.toggle('done',checkedSteps.has(i));
+      const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=checkedSteps.has(i); cb.setAttribute('aria-label',text);
+      cb.addEventListener('change',()=>{ if(cb.checked) checkedSteps.add(i); else checkedSteps.delete(i); row.classList.toggle('done',cb.checked); });
+      const content=document.createElement('div'), when=document.createElement('span'), instruction=document.createElement('span');
+      when.className='step-time'; when.textContent=clock(time)+' – '+clock(time+Number(duration)); instruction.className='step-text'; instruction.textContent=text; content.append(when,instruction);
+      const button=document.createElement('button'); button.className='timer-button'; button.type='button'; button.dataset.timer=String(i);
+      button.onclick=()=>{ if(timers.has(i)){clearInterval(timers.get(i).interval); timers.delete(i); updateTimerButton(button,i);} else startTimer(i,Number(duration),text,button); };
+      updateTimerButton(button,i); row.append(cb,content,button); steps.append(row); time+=Number(duration);
+    });
+  }
+  function updateTimerButton(button,i) {
+    const timer=timers.get(i);
+    if (!timer) { button.textContent=t('timerStart'); return; }
+    const seconds=Math.max(0,Math.ceil((timer.end-Date.now())/1000));
+    button.textContent=t('timerStop')+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  }
+  function startTimer(i,duration,text,button) {
+    const timer={end:Date.now()+duration*60000,interval:null};
+    timer.interval=setInterval(()=>{ if(Date.now()>=timer.end){ clearInterval(timer.interval); timers.delete(i); message('timerFinished',{step:selected ? localized(selected).steps[i]?.[1] || text : text}); } const current=$('steps').querySelector(`[data-timer="${i}"]`); if(current) updateTimerButton(current,i); },1000);
+    timers.set(i,timer); updateTimerButton(button,i);
+  }
+  function updateTranslationHeading() { $('translationHeading').textContent=t('translationTo',{language:t($('originalLanguage').value === 'it' ? 'english' : 'italian')}); }
+  function editor(r) {
+    editing=r?.id || null; show('detail',false); show('editor',true);
+    $('editorHeading').textContent=t(editing?'editRecipe':'newRecipe');
+    $('originalLanguage').value=r?.originalLanguage || 'it'; $('name').value=r?.name || ''; $('desc').value=r?.description || ''; $('image').value=r?.image || ''; $('base').value=r?.base || 5;
+    $('ingText').value=(r?.ingredients || []).map(x=>x.join(' | ')).join('\n'); $('stepText').value=(r?.steps || []).map(x=>x.join(' | ')).join('\n');
+    const tr=r?.translations?.[$('originalLanguage').value === 'it' ? 'en' : 'it'] || {};
+    $('translatedName').value=tr.name || ''; $('translatedDesc').value=tr.description || ''; $('translatedIngredients').value=(tr.ingredients || []).map(x=>x.join(' | ')).join('\n'); $('translatedSteps').value=(tr.steps || []).map(x=>x.join(' | ')).join('\n');
+    updateTranslationHeading(); $('editor').scrollIntoView({behavior:'smooth'});
+  }
+  function parseLines(text,type) {
+    return text.split('\n').map(s=>s.trim()).filter(Boolean).map((line,i)=>{
+      const parts=line.split('|').map(x=>x.trim());
+      if(parts.length !== (type==='ingredient'?3:2)) throw Error(t('invalidLine',{line:i+1}));
+      const n=Number(parts[0]);
+      if(!parts[0] || !Number.isFinite(n) || n<0 || (type==='step' && n<=0)) throw Error(t('invalidNumber',{line:i+1}));
+      if(!parts.at(-1)) throw Error(t('missingDescription',{line:i+1}));
+      return [n,...parts.slice(1)];
+    });
+  }
+  async function save() {
+    const name=$('name').value.trim(), base=Number($('base').value), image=$('image').value.trim();
+    if(!name || !Number.isInteger(base) || base<1 || base>100) throw Error(t('invalidRecipe'));
+    if(image && !imageUrl(image)) throw Error(t('invalidImage'));
+    const ingredients=parseLines($('ingText').value,'ingredient'), steps=parseLines($('stepText').value,'step');
+    if(!ingredients.length || !steps.length) throw Error(t('missingLines'));
+    const ti=parseLines($('translatedIngredients').value,'ingredient'), ts=parseLines($('translatedSteps').value,'step');
+    if ((ti.length && (ti.length!==ingredients.length || ti.some((x,i)=>x[0]!==ingredients[i][0]))) || (ts.length && (ts.length!==steps.length || ts.some((x,i)=>x[0]!==steps[i][0])))) throw Error(t('translationMismatch'));
+    const originalLanguage=$('originalLanguage').value, other=originalLanguage==='it'?'en':'it', old=recipes.find(r=>r.id===editing);
+    const tr={name:$('translatedName').value.trim(),description:$('translatedDesc').value.trim(),ingredients:ti,steps:ts};
+    const {id:ignored,...existing}=old || {};
+    const recipe={...existing,name,description:$('desc').value.trim(),base,ingredients,steps,originalLanguage,image,translations:{...existing.translations,[other]:tr}};
+    const id=editing || crypto.randomUUID();
+    await db('/'+encodeURIComponent(id)+'?updateMask.fieldPaths=payload',{method:'PATCH',body:JSON.stringify({fields:{payload:{stringValue:JSON.stringify(recipe)}}})});
+    message('saved'); show('editor',false); await loadRecipes(); openRecipe(id);
+  }
+  function run(fn) { Promise.resolve().then(fn).catch(error=>message('genericError',{error:error.message})); }
+  function setLanguage(value) {
+    language=value; localStorage.setItem('recipeLanguage',language);
+    if (status && ['genericError','loadError'].includes(status.key)) { status=null; show('status',false); }
+    localize();
+  }
+  $('langIt').onclick=()=>setLanguage('it');
+  $('langEn').onclick=()=>setLanguage('en');
+  $('saveConfig').onclick=()=>{config={project:$('project').value.trim(),key:$('key').value.trim()};if(!validConfig()){message('invalidConfig');return;}localStorage.setItem('recipeConfig',JSON.stringify(config));init();message('connectionSaved');};
+  $('signin').onclick=()=>run(()=>authCall('signin')); $('signup').onclick=()=>run(()=>authCall('signup'));
+  $('logout').onclick=()=>{session=null;sessionStorage.removeItem('recipeSession');recipes=[];selected=null;resetCooking();show('detail',false);show('editor',false);init();message('signedOut');};
+  $('search').oninput=renderCards; $('starter').onclick=()=>{editor(seed);message('starterLoaded');}; $('newRecipe').onclick=()=>editor();
+  $('close').onclick=()=>{show('detail',false);selected=null;resetCooking();}; $('edit').onclick=()=>editor(selected);
+  $('cancel').onclick=$('cancelTop').onclick=()=>show('editor',false); $('saveRecipe').onclick=()=>run(save);
+  $('originalLanguage').onchange=updateTranslationHeading; $('servings').oninput=renderDetail; $('dinner').onchange=renderDetail;
+  $('delete').onclick=()=>{if(!selected || !confirm(t('deleteConfirm')))return;run(async()=>{await db('/'+encodeURIComponent(selected.id),{method:'DELETE'});selected=null;resetCooking();show('detail',false);await loadRecipes();message('deleted');});};
+  $('copyList').onclick=()=>run(async()=>{const r=localized(selected),count=validN($('servings').value,1,100);const text=r.name+' ('+t('servings',{count})+')\n'+r.ingredients.map(([n,u,name])=>'☐ '+(n?format(n*count/r.base)+' ':'')+(u?u+' ':'')+name).join('\n');try{await navigator.clipboard.writeText(text);}catch{throw Error(t('clipboardError'));}message('copied');});
+  $('export').onclick=()=>{const blob=new Blob([JSON.stringify(recipes.map(({id,...r})=>r),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='family-recipes-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+  localize(); init();
+})();
