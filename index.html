@@ -48,14 +48,7 @@
  <li data-i18n="setupStep3">Crea un database Cloud Firestore e pubblica le seguenti regole, che consentono l’accesso alle ricette solo agli utenti autenticati.</li>
  <li data-i18n="setupStep4">Per limitare l’accesso, crea gli account di famiglia nella console. La registrazione è disponibile su questa pagina: per un’app solo su invito, rimuovi il pulsante di registrazione e gestisci gli account nella console oppure usa una regola con elenco di utenti autorizzati.</li>
  <li data-i18n="setupStep5">Pubblica i file su GitHub Pages. Ogni familiare deve inserire lo stesso ID progetto e la stessa chiave API una volta per browser. La chiave web è un identificatore pubblico, non una credenziale amministrativa. Non inserire mai una chiave privata di un account di servizio.</li>
- </ol><pre>rules_version = '2';
-service cloud.firestore {
- match /databases/{database}/documents {
- match /recipes/{recipeId} {
- allow read, create, update, delete: if request.auth != null;
- }
- }
-}</pre><p class="small" data-i18n="securityNote">Queste regole consentono a qualsiasi utente autenticato nel progetto Firebase di modificare tutte le ricette. Non usare le regole di test in produzione.</p></details>
+ </ol><p class="small" data-i18n="securityNote">Consulta il file firestore.rules prima di pubblicare le regole nella console Firebase.</p></details>
  </section>
  <section id="auth" class="panel hidden">
  <p class="eyebrow" data-i18n="authEyebrow">BENTORNATI A CASA</p><h2 data-i18n="authTitle">La cucina di famiglia ti aspetta.</h2><p class="muted" data-i18n="authIntro">Accedi per ritrovare le vostre ricette preferite.</p>
@@ -70,6 +63,8 @@ service cloud.firestore {
  <section id="detail" class="panel detail hidden">
  <div class="section-top"><div><p class="eyebrow" data-i18n="recipeEyebrow">DALLA NOSTRA CUCINA</p><h2 id="title"></h2><p id="description" class="muted"></p></div><div class="actions"><button id="edit" class="button outline" data-i18n="edit">Modifica</button><button id="delete" class="button danger" data-i18n="delete">Elimina</button><button id="close" class="icon-button" data-i18n-aria-label="close" aria-label="Chiudi">×</button></div></div>
  <div class="detail-controls"><div><label for="servings" data-i18n="people">Persone</label><input type="number" id="servings" min="1" max="100" value="5"></div><div><label for="dinner" data-i18n="servingTime">Ora del servizio</label><input type="time" id="dinner" value="20:00"></div></div>
+ <div class="community"><h3 data-i18n="ratingsTitle">Le vostre valutazioni</h3><p id="ratingSummary" class="muted" aria-live="polite"></p><div id="ratingStars" class="rating-stars" role="group" data-i18n-aria-label="yourRating"></div><div id="ratingModeration"></div></div>
+ <div class="community"><h3 data-i18n="photosTitle">Le vostre fotografie</h3><p class="small muted" data-i18n="photosHelp">Condividi un momento dalla tua cucina.</p><div id="photoGallery" class="photo-gallery"></div><label for="photoFiles" data-i18n="choosePhotos">Scegli fotografie</label><input id="photoFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><label for="cameraPhoto" data-i18n="takePhoto">Scatta una fotografia</label><input id="cameraPhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><div id="photoPreviews" class="photo-gallery"></div><button id="uploadPhotos" type="button" class="button outline" data-i18n="uploadPhotos">Carica fotografie</button><progress id="photoProgress" class="hidden" max="100" value="0"></progress><p id="photoStatus" class="small muted" aria-live="polite"></p></div>
  <div class="detail-columns"><div><p class="eyebrow" data-i18n="shoppingEyebrow">TUTTO IL NECESSARIO</p><h3 data-i18n="ingredients">Ingredienti</h3><ul id="ingredients" class="ingredient-list"></ul><button id="copyList" class="button outline" data-i18n="copyList">Copia lista della spesa</button></div><div><p class="eyebrow" data-i18n="cookingEyebrow">PASSO DOPO PASSO</p><h3 data-i18n="timeline">In cucina</h3><p class="small muted" data-i18n="timelineHelp">Gli orari sono calcolati a ritroso dal servizio. Le durate sono indicative: prevedi tempo extra per preparazione e imprevisti.</p><div id="steps"></div></div></div>
  </section>
  <section id="editor" class="panel editor hidden">
@@ -78,17 +73,16 @@ service cloud.firestore {
  <label for="name" data-i18n="recipeName">Nome della ricetta</label><input id="name" required>
  <label for="desc" data-i18n="description">Descrizione</label><textarea id="desc" rows="2"></textarea>
  <label for="image" data-i18n="imageUrl">URL della fotografia (facoltativo)</label><input id="image" type="url" placeholder="https://...">
- <label for="ingText" data-i18n="ingredientsFormat">Ingredienti (uno per riga: quantità | unità | ingrediente)</label><textarea id="ingText" rows="6" data-i18n-placeholder="ingredientsPlaceholder"></textarea>
- <label for="stepText" data-i18n="stepsFormat">Preparazione (un passaggio per riga: minuti | istruzione)</label><textarea id="stepText" rows="7" data-i18n-placeholder="stepsPlaceholder"></textarea>
+ <div id="coverUpload"><label for="coverFile" data-i18n="coverFile">Oppure scegli una fotografia di copertina</label><input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp"><img id="coverPreview" class="cover-preview hidden" alt=""><progress id="coverProgress" class="hidden" max="100" value="0"></progress></div>
+ <div class="editor-section"><h3 data-i18n="ingredients">Ingredienti</h3><div id="ingredientRows"></div><button id="addIngredient" type="button" class="button outline" data-i18n="addIngredient">+ Aggiungi ingrediente</button></div>
+ <div class="editor-section"><h3 data-i18n="timeline">In cucina</h3><div id="stepRows"></div><button id="addStep" type="button" class="button outline" data-i18n="addStep">+ Aggiungi passaggio</button></div>
  <details class="translation-details"><summary id="translationHeading"></summary><p class="small muted" data-i18n="translationHelp">Facoltativo. Lascia vuoti i campi senza traduzione: verrà mostrato il testo originale. Per ingredienti e passaggi usa lo stesso formato sopra.</p>
  <label for="translatedName" data-i18n="translatedName">Nome tradotto</label><input id="translatedName"><label for="translatedDesc" data-i18n="translatedDesc">Descrizione tradotta</label><textarea id="translatedDesc" rows="2"></textarea><label for="translatedIngredients" data-i18n="translatedIngredients">Ingredienti tradotti</label><textarea id="translatedIngredients" rows="6"></textarea><label for="translatedSteps" data-i18n="translatedSteps">Preparazione tradotta</label><textarea id="translatedSteps" rows="7"></textarea>
- </details><div class="actions editor-actions"><button id="saveRecipe" class="button primary" data-i18n="saveRecipe">Salva ricetta</button><button id="cancel" class="button outline" data-i18n="cancel">Annulla</button></div>
+ </details><p id="editorError" class="editor-error hidden" role="alert"></p><div class="actions editor-actions"><button id="saveRecipe" class="button primary" data-i18n="saveRecipe">Salva ricetta</button><button id="cancel" class="button outline" data-i18n="cancel">Annulla</button></div>
  </section>
  </section>
  </main>
  <footer><img class="footer-avatar" src="icons/icon-192.png" alt="" width="36" height="36"><p data-i18n="footer">Fatto con amore, da condividere a tavola.</p><span data-i18n="footerTag">RICETTE VERDIANO · FATTO CON AMORE</span></footer>
  <script src="app.js"></script>
-</body>
-</html>
 </body>
 </html>

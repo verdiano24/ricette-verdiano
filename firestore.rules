@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.uid == 'qNDKaacEopQZOmTAN8JxoWH0wye2'; }
+    function recipeExists(id) { return exists(/databases/$(database)/documents/recipes/$(id)); }
+
+    match /recipes/{recipeId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['payload', 'ownerUid', 'ownerName'])
+        && request.resource.data.keys().hasAll(['payload', 'ownerUid', 'ownerName'])
+        && request.resource.data.payload is string
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() > 0
+        && request.resource.data.ownerName.size() <= 254;
+      allow update, delete: if admin();
+
+      match /ratings/{uid} {
+        allow read: if signedIn() && recipeExists(recipeId);
+        allow create, update: if signedIn() && recipeExists(recipeId) && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['value', 'name'])
+          && request.resource.data.keys().hasAll(['value', 'name'])
+          && request.resource.data.value is int
+          && request.resource.data.value >= 1 && request.resource.data.value <= 5
+          && request.resource.data.name is string && request.resource.data.name.size() <= 254;
+        allow delete: if admin() || (signedIn() && uid == request.auth.uid);
+      }
+
+      match /photos/{photoId} {
+        allow read: if signedIn() && recipeExists(recipeId);
+        allow create: if signedIn() && recipeExists(recipeId)
+          && request.resource.data.keys().hasOnly(['recipeId', 'uploaderUid', 'uploaderName', 'uploadedAt', 'url', 'path'])
+          && request.resource.data.keys().hasAll(['recipeId', 'uploaderUid', 'uploaderName', 'uploadedAt', 'url', 'path'])
+          && request.resource.data.recipeId == recipeId
+          && request.resource.data.uploaderUid == request.auth.uid
+          && request.resource.data.uploaderName is string && request.resource.data.uploaderName.size() <= 254
+          && request.resource.data.uploadedAt is timestamp
+          && request.resource.data.path is string
+          && request.resource.data.path.matches(request.auth.uid + '/[a-zA-Z0-9.-]+')
+          && request.resource.data.url is string
+          && request.resource.data.url == 'https://YOUR_PROJECT.supabase.co/storage/v1/object/public/recipe-photos/' + request.resource.data.path;
+        allow update: if false;
+        allow delete: if admin() || (signedIn() && resource.data.uploaderUid == request.auth.uid);
+      }
+    }
+  }
+}

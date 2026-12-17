@@ -12,7 +12,10 @@
  // SUPERUSER: paste your Firebase UID (Authentication -> Users).
  // Must be the same UID used in the Firestore rules.
  // ============================================================
- const ADMIN_UID = 'PASTE_YOUR_UID_HERE';
+ const ADMIN_UID = 'qNDKaacEopQZOmTAN8JxoWH0wye2';
+
+ // Optional Supabase Storage project; see README before enabling photo uploads.
+ const PHOTO_STORAGE = {url:'', anonKey:'', bucket:'recipe-photos'};
 
  const $ = id => document.getElementById(id);
  const translations = {
@@ -33,6 +36,18 @@
  translationTo:'{language} translation (optional)', italian:'Italian', english:'English', editRecipe:'Edit recipe', newRecipe:'Add recipe', servings:'{count} servings', addedBy:'Added by {name}', noRecipes:'No recipes yet. Add your first recipe!', noResults:'No recipes found. Try another search.', cardEyebrow:'FAMILY RECIPE', estimated:'Estimated start: {start} · Serve: {end}', timerStart:'Start timer', timerStop:'Stop', timerFinished:'Timer finished: {step}', signedIn:'Signed in', signedOut:'Signed out', connectionSaved:'Connection saved.', saved:'Recipe saved', deleted:'Recipe deleted', copied:'Shopping list copied', starterLoaded:'Example recipe loaded. Save it to share it.', deleteConfirm:'Delete this recipe for everyone?', loadError:'Cannot load recipes: {error}', genericError:'Error: {error}', invalidConfig:'Invalid Firebase configuration in app.js: check the project ID and API key.', configureFirst:'Configure Firebase in app.js first.', invalidLogin:'Enter an email and a password of at least 6 characters.', nameRequired:'Enter your name to create an account.', signInRequired:'Please sign in.', sessionExpired:'Session expired. Sign in again.', reloginNeeded:'Update: please sign in again once.', notAllowed:'Only the administrator can edit or delete recipes.', invalidRecipe:'Enter a name and a whole number of servings between 1 and 100.', missingLines:'Add at least one ingredient and step.', invalidLine:'Invalid line {line}: use the requested format with | separators.', invalidNumber:'Invalid quantity or duration on line {line}.', missingDescription:'Missing description on line {line}.', translationMismatch:'Translated ingredients and steps must have the same number of lines and the same quantities or durations as the originals.', invalidImage:'Enter a photo URL starting with http:// or https://.', unknownError:'An unexpected error occurred.', networkError:'Unable to reach the service. Check your connection.', firebaseError:'Service error ({code}).', authInvalid:'Incorrect email or password.', emailExists:'This email is already registered.', weakPassword:'The password is too weak.', invalidEmail:'The email address is invalid.', permissionDenied:'You do not have permission to perform this action.', tooMany:'Too many attempts. Try again later.', clipboardError:'Could not copy the list. Check your browser permissions.'
  }
  };
+ Object.assign(translations.it, {
+ ratingsTitle:'Le vostre valutazioni', yourRating:'La tua valutazione', ratingSummary:'{average}/5 · {count} valutazioni', noRatings:'Ancora nessuna valutazione', rateStar:'{count} stelle', deleteRating:'Elimina valutazione', deleteRatingConfirm:'Eliminare questa valutazione?',
+ photosTitle:'Le vostre fotografie', photosHelp:'Condividi un momento dalla tua cucina.', choosePhotos:'Scegli fotografie', takePhoto:'Scatta una fotografia', uploadPhotos:'Carica fotografie', photoNotConfigured:'Il caricamento delle foto non è ancora configurato. Consulta il README.', photoLoading:'Caricamento…', photoUploaded:'Fotografie caricate.', photoDelete:'Rimuovi dalla galleria', photoDeleteConfirm:'Rimuovere dalla galleria? Il file pubblico rimarrà nello spazio di archiviazione finché un amministratore non lo eliminerà.', photoCover:'Imposta come copertina', photoCoverConfirm:'Cambiare la copertina della ricetta?', photoInvalid:'Scegli immagini JPEG, PNG o WebP fino a 5 MB.', photoSelect:'Scegli almeno una fotografia.', photoBy:'Foto di {name}', photoError:'Impossibile caricare le fotografie: {error}',
+ addIngredient:'+ Aggiungi ingrediente', addStep:'+ Aggiungi passaggio', quantity:'Quantità', unit:'Unità', ingredient:'Ingrediente', instruction:'Istruzione', duration:'Minuti', moveUp:'Sposta su', moveDown:'Sposta giù', remove:'Rimuovi', stepNumber:'Passaggio {count}', noUnit:'Nessuna unità', translationHelp:'Facoltativo. Per ingredienti e passaggi tradotti usa una riga per ciascun elemento, con quantità e durate uguali agli originali.',
+ coverFile:'Oppure scegli una fotografia di copertina', coverFailed:'Ricetta creata, ma la fotografia non è stata aggiunta: {error}', securityNote:'Consulta il file firestore.rules prima di pubblicare le regole nella console Firebase.'
+ });
+ Object.assign(translations.en, {
+ ratingsTitle:'Community ratings', yourRating:'Your rating', ratingSummary:'{average}/5 · {count} ratings', noRatings:'No ratings yet', rateStar:'{count} stars', deleteRating:'Delete rating', deleteRatingConfirm:'Delete this rating?',
+ photosTitle:'Community photographs', photosHelp:'Share a moment from your kitchen.', choosePhotos:'Choose photos', takePhoto:'Take a photo', uploadPhotos:'Upload photos', photoNotConfigured:'Photo uploads are not configured yet. See the README.', photoLoading:'Uploading…', photoUploaded:'Photos uploaded.', photoDelete:'Remove from gallery', photoDeleteConfirm:'Remove from the gallery? The public file will remain in storage until an administrator deletes it.', photoCover:'Set as cover', photoCoverConfirm:'Change the recipe cover?', photoInvalid:'Choose JPEG, PNG or WebP images up to 5 MB.', photoSelect:'Choose at least one photo.', photoBy:'Photo by {name}', photoError:'Could not upload photos: {error}',
+ addIngredient:'+ Add ingredient', addStep:'+ Add step', quantity:'Quantity', unit:'Unit', ingredient:'Ingredient', instruction:'Instruction', duration:'Minutes', moveUp:'Move up', moveDown:'Move down', remove:'Remove', stepNumber:'Step {count}', noUnit:'No unit', translationHelp:'Optional. Use one line per translated ingredient or step, with the same quantities and durations as the originals.',
+ coverFile:'Or choose a cover photograph', coverFailed:'Recipe created, but the photo was not added: {error}', securityNote:'See firestore.rules before publishing rules in the Firebase console.'
+ });
  let language = localStorage.getItem('recipeLanguage') === 'en' ? 'en' : 'it';
  const t = (key, params = {}) => (translations[language][key] || key).replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
  const show = (id, yes) => { const el = $(id); if (el) el.classList.toggle('hidden', !yes); };
@@ -56,6 +71,7 @@
 
  let config = FIREBASE_CONFIG, session = null, recipes = [], selected = null, editing = null;
  let checkedSteps = new Set(), timers = new Map();
+ let ratings = [], photos = [], photoFiles = [], previewUrls = [], coverPreviewUrl = '', communityVersion = 0;
  const isAdmin = () => !!session && session.uid === ADMIN_UID;
 
  function localize() {
@@ -71,6 +87,8 @@
  updateTranslationHeading();
  renderCards();
  if (selected) renderDetail();
+ renderEditorRows();
+ renderCommunity();
  }
 
  // Session kept in localStorage so users stay signed in.
@@ -177,7 +195,7 @@
  function resetCooking() { checkedSteps.clear(); for (const timer of timers.values()) clearInterval(timer.interval); timers.clear(); }
  function openRecipe(id) {
  selected=recipes.find(r=>r.id===id); if (!selected) return;
- resetCooking(); show('editor',false); show('detail',true); $('servings').value=selected.base; renderDetail(); $('detail').scrollIntoView({behavior:'smooth',block:'start'});
+ resetCooking(); ratings=[]; photos=[]; clearPhotoFiles(); show('editor',false); show('detail',true); $('servings').value=selected.base; renderDetail(); renderCommunity(); run(loadCommunity); $('detail').scrollIntoView({behavior:'smooth',block:'start'});
  }
  function renderDetail() {
  if (!selected) return;
@@ -213,24 +231,69 @@
  timer.interval=setInterval(()=>{ if(Date.now()>=timer.end){ clearInterval(timer.interval); timers.delete(i); message('timerFinished',{step:selected ? localized(selected).steps[i]?.[1] || text : text}); } const current=$('steps').querySelector(`[data-timer="${i}"]`); if(current) updateTimerButton(current,i); },1000);
  timers.set(i,timer); updateTimerButton(button,i);
  }
+ let ingredientRows=[], stepRows=[];
+ const units=['','g','kg','ml','l','cucchiaino','cucchiaio','pezzo','spicchio','pizzico','q.b.','tazza','mazzo','fetta','confezione'];
+ const englishUnits={cucchiaino:'teaspoon',cucchiaio:'tablespoon',pezzo:'piece',spicchio:'clove',pizzico:'pinch','q.b.':'to taste',tazza:'cup',mazzo:'bunch',fetta:'slice',confezione:'package'};
+ function adjustTranslation(id, from, to, remove) {
+ const field=$(id), lines=field.value.split('\n');
+ if (!field.value.trim()) return;
+ if (remove) lines.splice(from,1);
+ else if (to !== null) lines.splice(to,0,lines.splice(from,1)[0]);
+ field.value=lines.join('\n');
+ }
+ function renderEditorRows() {
+ function field(label, value, oninput, attrs={}) {
+ const wrap=document.createElement('label'); wrap.textContent=label;
+ const input=document.createElement(attrs.tag || 'input');
+ for (const [k,v] of Object.entries(attrs)) if(k!=='tag') input[k]=v;
+ input.value=value ?? ''; input.oninput=()=>oninput(input.value); wrap.append(input); return wrap;
+ }
+ function controls(container, rows, i, translationId) {
+ const group=document.createElement('div'); group.className='row-controls';
+ for (const [label,action,disabled] of [
+ ['moveUp',()=>{[rows[i-1],rows[i]]=[rows[i],rows[i-1]];adjustTranslation(translationId,i,i-1,false);},i===0],
+ ['moveDown',()=>{[rows[i+1],rows[i]]=[rows[i],rows[i+1]];adjustTranslation(translationId,i,i+1,false);},i===rows.length-1],
+ ['remove',()=>{rows.splice(i,1);adjustTranslation(translationId,i,null,true);},false]]) {
+ const b=document.createElement('button'); b.type='button'; b.className='button subtle'; b.textContent=t(label); b.disabled=disabled;
+ b.onclick=()=>{action();renderEditorRows();}; group.append(b);
+ } container.append(group);
+ }
+ const ingredients=$('ingredientRows'), steps=$('stepRows'); ingredients.replaceChildren(); steps.replaceChildren();
+ ingredientRows.forEach((row,i)=>{
+ const box=document.createElement('div'); box.className='editor-row ingredient-row';
+ box.append(field(t('quantity'),row[0],v=>row[0]=v,{type:'number',min:'0',step:'any',inputMode:'decimal'}));
+ const label=document.createElement('label'); label.textContent=t('unit'); const select=document.createElement('select');
+ for (const unit of [...new Set([...units,row[1]])]) {const option=document.createElement('option');option.value=unit;option.textContent=(language==='en' && englishUnits[unit]) || unit || t('noUnit');select.append(option);}
+ select.value=row[1];select.onchange=()=>row[1]=select.value;label.append(select);box.append(label);
+ box.append(field(t('ingredient'),row[2],v=>row[2]=v,{type:'text'}));controls(box,ingredientRows,i,'translatedIngredients');ingredients.append(box);
+ });
+ stepRows.forEach((row,i)=>{
+ const box=document.createElement('div');box.className='editor-row step-row';
+ const title=document.createElement('strong');title.textContent=t('stepNumber',{count:i+1});box.append(title);
+ box.append(field(t('instruction'),row[1],v=>row[1]=v,{tag:'textarea',rows:2}),field(t('duration'),row[0],v=>row[0]=v,{type:'number',min:'1',step:'1',inputMode:'numeric'}));
+ controls(box,stepRows,i,'translatedSteps');steps.append(box);
+ });
+ }
  function updateTranslationHeading() { $('translationHeading').textContent=t('translationTo',{language:t($('originalLanguage').value === 'it' ? 'english' : 'italian')}); }
  function editor(r) {
  editing=r?.id || null; show('detail',false); show('editor',true);
+ show('editorError',false);
+ $('coverFile').value='';if(coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);coverPreviewUrl='';show('coverPreview',false);show('coverUpload',!editing);
  $('editorHeading').textContent=t(editing?'editRecipe':'newRecipe');
  $('originalLanguage').value=r?.originalLanguage || 'it'; $('name').value=r?.name || ''; $('desc').value=r?.description || ''; $('image').value=r?.image || ''; $('base').value=r?.base || 5;
- $('ingText').value=(r?.ingredients || []).map(x=>x.join(' | ')).join('\n'); $('stepText').value=(r?.steps || []).map(x=>x.join(' | ')).join('\n');
+ ingredientRows=(r?.ingredients || [[null,'','']]).map(x=>[...x]); stepRows=(r?.steps || [[10,'']]).map(x=>[...x]);
  const tr=r?.translations?.[$('originalLanguage').value === 'it' ? 'en' : 'it'] || {};
  $('translatedName').value=tr.name || ''; $('translatedDesc').value=tr.description || ''; $('translatedIngredients').value=(tr.ingredients || []).map(x=>x.join(' | ')).join('\n'); $('translatedSteps').value=(tr.steps || []).map(x=>x.join(' | ')).join('\n');
- updateTranslationHeading(); $('editor').scrollIntoView({behavior:'smooth'});
+ renderEditorRows(); updateTranslationHeading(); $('editor').scrollIntoView({behavior:'smooth'});
  }
  function parseLines(text,type) {
  return text.split('\n').map(s=>s.trim()).filter(Boolean).map((line,i)=>{
  const parts=line.split('|').map(x=>x.trim());
  if(parts.length !== (type==='ingredient'?3:2)) throw Error(t('invalidLine',{line:i+1}));
  const n=Number(parts[0]);
- if(!parts[0] || !Number.isFinite(n) || n<0 || (type==='step' && n<=0)) throw Error(t('invalidNumber',{line:i+1}));
+ if((!parts[0] && type==='step') || !Number.isFinite(n) || n<0 || (type==='step' && n<=0)) throw Error(t('invalidNumber',{line:i+1}));
  if(!parts.at(-1)) throw Error(t('missingDescription',{line:i+1}));
- return [n,...parts.slice(1)];
+ return [parts[0] ? n : null,...parts.slice(1)];
  });
  }
  async function save() {
@@ -238,7 +301,8 @@
  const name=$('name').value.trim(), base=Number($('base').value), image=$('image').value.trim();
  if(!name || !Number.isInteger(base) || base<1 || base>100) throw Error(t('invalidRecipe'));
  if(image && !imageUrl(image)) throw Error(t('invalidImage'));
- const ingredients=parseLines($('ingText').value,'ingredient'), steps=parseLines($('stepText').value,'step');
+ const ingredients=ingredientRows.map(([n,u,text],i)=>{if (!text.trim() || (n!=='' && n!==null && (!Number.isFinite(Number(n)) || Number(n)<0))) throw Error(t('invalidNumber',{line:i+1})); return [n==='' || n===null ? null : Number(n),u,text.trim()];});
+ const steps=stepRows.map(([n,text],i)=>{if (!text.trim() || !Number.isInteger(Number(n)) || Number(n)<=0) throw Error(t('invalidNumber',{line:i+1})); return [Number(n),text.trim()];});
  if(!ingredients.length || !steps.length) throw Error(t('missingLines'));
  const ti=parseLines($('translatedIngredients').value,'ingredient'), ts=parseLines($('translatedSteps').value,'step');
  if ((ti.length && (ti.length!==ingredients.length || ti.some((x,i)=>x[0]!==ingredients[i][0]))) || (ts.length && (ts.length!==steps.length || ts.some((x,i)=>x[0]!==steps[i][0])))) throw Error(t('translationMismatch'));
@@ -246,18 +310,108 @@
  const tr={name:$('translatedName').value.trim(),description:$('translatedDesc').value.trim(),ingredients:ti,steps:ts};
  const {id:ignored, ownerUid:_o, ownerName:_n, ...existing}=old || {};
  const recipe={...existing,name,description:$('desc').value.trim(),base,ingredients,steps,originalLanguage,image,translations:{...existing.translations,[other]:tr}};
- const payload={stringValue:JSON.stringify(recipe)};
- let id;
+ let id, cover;
  if (editing) {
  // Admin edit: change only the recipe content, keep the original author
  id = editing;
- await db('/'+encodeURIComponent(id)+'?updateMask.fieldPaths=payload',{method:'PATCH',body:JSON.stringify({fields:{payload}})});
+ await db('/'+encodeURIComponent(id)+'?updateMask.fieldPaths=payload',{method:'PATCH',body:JSON.stringify({fields:{payload:{stringValue:JSON.stringify(recipe)}}})});
  } else {
  // New recipe: stamped with the creator's UID and name
  id = crypto.randomUUID();
- await db('/'+encodeURIComponent(id)+'?currentDocument.exists=false',{method:'PATCH',body:JSON.stringify({fields:{payload, ownerUid:{stringValue:session.uid}, ownerName:{stringValue:session.name || session.email}}})});
+ const file=$('coverFile').files[0];
+ if(file) {if(!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024) throw Error(t('photoInvalid'));show('coverProgress',true);try {cover=await uploadStoredPhoto(file,fraction=>{$('coverProgress').value=fraction*100;});} finally {show('coverProgress',false);}recipe.image=cover.url;}
+ try {await db('/'+encodeURIComponent(id)+'?currentDocument.exists=false',{method:'PATCH',body:JSON.stringify({fields:{payload:{stringValue:JSON.stringify(recipe)}, ownerUid:{stringValue:session.uid}, ownerName:{stringValue:session.name || session.email}}})});}
+ catch(error) {if(cover) try {await deleteStoredPhoto(cover.path);} catch(cleanupError) {console.error('Photo cleanup failed:',cleanupError);}throw error;}
+ if(cover) {
+ try {await savePhotoMetadata(id,cover);} catch(error) {console.error('Cover metadata failed:',error);message('coverFailed',{error:error.message});show('editor',false);editing=null;await loadRecipes();openRecipe(id);return;}
+ }
  }
  message('saved'); show('editor',false); editing=null; await loadRecipes(); openRecipe(id);
+ }
+ async function listCommunity(recipeId, collection) {
+ let result=[], page='';
+ do {
+ const data=await db('/'+encodeURIComponent(recipeId)+'/'+collection+'?pageSize=1000'+(page?'&pageToken='+encodeURIComponent(page):''));
+ result.push(...(data.documents || [])); page=data.nextPageToken || '';
+ } while(page);
+ return result.map(doc=>({id:doc.name.split('/').pop(),fields:doc.fields || {}}));
+ }
+ async function loadCommunity() {
+ if (!selected) return;
+ const id=selected.id, version=++communityVersion;
+ const [ratingDocs,photoDocs]=await Promise.all([listCommunity(id,'ratings'),listCommunity(id,'photos')]);
+ if (!selected || selected.id!==id || version!==communityVersion) return;
+ ratings=ratingDocs.map(({id,fields:f})=>({id,value:Number(f.value?.integerValue),name:f.name?.stringValue || ''})).filter(r=>r.value>=1 && r.value<=5);
+ photos=photoDocs.map(({id,fields:f})=>({id,uid:f.uploaderUid?.stringValue,name:f.uploaderName?.stringValue,url:f.url?.stringValue,path:f.path?.stringValue}));
+ renderCommunity();
+ }
+ function renderCommunity() {
+ if (!selected) return;
+ const summary=$('ratingSummary'), stars=$('ratingStars'), moderation=$('ratingModeration'), gallery=$('photoGallery');
+ const average=ratings.length ? ratings.reduce((n,r)=>n+r.value,0)/ratings.length : 0;
+ summary.textContent=ratings.length ? '★'.repeat(Math.round(average))+'☆'.repeat(5-Math.round(average))+' '+t('ratingSummary',{average:average.toFixed(1),count:ratings.length}) : t('noRatings');
+ stars.replaceChildren(); moderation.replaceChildren(); gallery.replaceChildren();
+ const mine=ratings.find(r=>r.id===session?.uid);
+ for(let i=1;i<=5;i++) {
+ const button=document.createElement('button');button.type='button';button.textContent=i<=(mine?.value || 0)?'★':'☆';button.setAttribute('aria-label',t('rateStar',{count:i}));button.setAttribute('aria-pressed',String(mine?.value===i));
+ button.onclick=()=>run(async()=>{const id=selected.id;await db('/'+encodeURIComponent(id)+'/ratings/'+encodeURIComponent(session.uid),{method:'PATCH',body:JSON.stringify({fields:{value:{integerValue:String(i)},name:{stringValue:session.name || session.email}}})});if(selected?.id===id) await loadCommunity();});stars.append(button);
+ }
+ if(isAdmin()) for(const rating of ratings) {
+ const row=document.createElement('p'), button=document.createElement('button');row.className='small';row.textContent=(rating.name || rating.id)+' · '+rating.value+'/5 ';
+ button.type='button';button.className='button subtle';button.textContent=t('deleteRating');button.onclick=()=>{if(confirm(t('deleteRatingConfirm'))) run(async()=>{const id=selected.id;await db('/'+encodeURIComponent(id)+'/ratings/'+encodeURIComponent(rating.id),{method:'DELETE'});if(selected?.id===id) await loadCommunity();});};row.append(button);moderation.append(row);
+ }
+ for(const photo of photos) {
+ const src=imageUrl(photo.url);if(!src) continue;
+ const figure=document.createElement('figure'), img=document.createElement('img'), caption=document.createElement('figcaption');
+ img.src=src;img.alt=t('photoBy',{name:photo.name || ''});img.loading='lazy';caption.textContent=t('photoBy',{name:photo.name || ''});figure.append(img,caption);
+ if(photo.uid===session?.uid || isAdmin()) {
+ const button=document.createElement('button');button.type='button';button.className='button subtle';button.textContent=t('photoDelete');
+ button.onclick=()=>{if(confirm(t('photoDeleteConfirm'))) run(async()=>{const id=selected.id;await db('/'+encodeURIComponent(id)+'/photos/'+encodeURIComponent(photo.id),{method:'DELETE'});if(selected?.id===id) await loadCommunity();});};figure.append(button);
+ }
+ if(isAdmin()) {
+ const button=document.createElement('button');button.type='button';button.className='button subtle';button.textContent=t('photoCover');
+ button.onclick=()=>{if(confirm(t('photoCoverConfirm'))) run(async()=>{const id=selected.id,{id:_id,ownerUid:_uid,ownerName:_name,...recipe}=selected;recipe.image=photo.url;await db('/'+encodeURIComponent(id)+'?updateMask.fieldPaths=payload',{method:'PATCH',body:JSON.stringify({fields:{payload:{stringValue:JSON.stringify(recipe)}}})});await loadRecipes();selected=recipes.find(r=>r.id===id);renderDetail();});};figure.append(button);
+ } gallery.append(figure);
+ }
+ }
+ function storageConfigured() {return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(PHOTO_STORAGE.url) && !!PHOTO_STORAGE.anonKey;}
+ function clearPhotoFiles() {for(const url of previewUrls) URL.revokeObjectURL(url);previewUrls=[];photoFiles=[];$('photoFiles').value='';$('cameraPhoto').value='';$('photoPreviews').replaceChildren();$('photoStatus').textContent='';}
+ function addPhotoFiles(files) {
+ for(const file of files) {
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024) {message('photoInvalid');continue;}
+ photoFiles.push(file);const url=URL.createObjectURL(file);previewUrls.push(url);const img=document.createElement('img');img.src=url;img.alt=file.name;$('photoPreviews').append(img);
+ }
+ }
+ async function storageHeaders() {if(!storageConfigured()) throw Error(t('photoNotConfigured'));return {apikey:PHOTO_STORAGE.anonKey,Authorization:'Bearer '+await token()};}
+ async function uploadStoredPhoto(file, progress) {
+ const headers=await storageHeaders(), ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type], path=session.uid+'/'+crypto.randomUUID()+'.'+ext;
+ const endpoint=PHOTO_STORAGE.url+'/storage/v1/object/'+encodeURIComponent(PHOTO_STORAGE.bucket)+'/'+path.split('/').map(encodeURIComponent).join('/');
+ await new Promise((resolve,reject)=>{
+ const xhr=new XMLHttpRequest();xhr.open('POST',endpoint);for(const [k,v] of Object.entries(headers)) xhr.setRequestHeader(k,v);xhr.setRequestHeader('Content-Type',file.type);
+ xhr.upload.onprogress=e=>{if(e.lengthComputable) progress(e.loaded/e.total);};
+ xhr.onerror=()=>reject(Error(t('networkError')));xhr.onload=()=>xhr.status>=200 && xhr.status<300 ? resolve() : reject(Error('Storage HTTP '+xhr.status));xhr.send(file);
+ });
+ return {path,url:PHOTO_STORAGE.url+'/storage/v1/object/public/'+encodeURIComponent(PHOTO_STORAGE.bucket)+'/'+path.split('/').map(encodeURIComponent).join('/')};
+ }
+ async function deleteStoredPhoto(path) {
+ if(!path) throw Error(t('unknownError'));
+ const headers=await storageHeaders();await request(PHOTO_STORAGE.url+'/storage/v1/object/'+encodeURIComponent(PHOTO_STORAGE.bucket)+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'DELETE',headers});
+ }
+ async function savePhotoMetadata(id,photo) {
+ await db('/'+encodeURIComponent(id)+'/photos/'+crypto.randomUUID()+'?currentDocument.exists=false',{method:'PATCH',body:JSON.stringify({fields:{recipeId:{stringValue:id},uploaderUid:{stringValue:session.uid},uploaderName:{stringValue:session.name || session.email},uploadedAt:{timestampValue:new Date().toISOString()},url:{stringValue:photo.url},path:{stringValue:photo.path}}})});
+ }
+ async function uploadPhotos() {
+ if(!photoFiles.length) throw Error(t('photoSelect'));
+ const id=selected.id, files=[...photoFiles], button=$('uploadPhotos');button.disabled=true;$('photoFiles').disabled=true;$('cameraPhoto').disabled=true;show('photoProgress',true);$('photoStatus').textContent=t('photoLoading');
+ try {
+ for(let i=0;i<files.length;i++) {
+ const photo=await uploadStoredPhoto(files[i],fraction=>{$('photoProgress').value=(i+fraction)*100/files.length;});
+ try {await savePhotoMetadata(id,photo);}
+ catch(error) {try {await deleteStoredPhoto(photo.path);} catch(cleanupError) {console.error('Photo cleanup failed:',cleanupError);}throw error;}
+ const index=photoFiles.indexOf(files[i]);if(index!==-1) {photoFiles.splice(index,1);URL.revokeObjectURL(previewUrls[index]);previewUrls.splice(index,1);$('photoPreviews').children[index]?.remove();}
+ }
+ clearPhotoFiles();$('photoStatus').textContent=t('photoUploaded');if(selected?.id===id) await loadCommunity();
+ } finally {button.disabled=false;$('photoFiles').disabled=false;$('cameraPhoto').disabled=false;show('photoProgress',false);}
  }
  function run(fn) { Promise.resolve().then(fn).catch(error=>message('genericError',{error:error.message})); }
  function setLanguage(value) {
@@ -272,10 +426,13 @@
  $('signin').onclick=()=>run(()=>authCall('signin')); $('signup').onclick=()=>run(()=>authCall('signup'));
  $('logout').onclick=()=>{session=null;clearSession();recipes=[];selected=null;resetCooking();show('detail',false);show('editor',false);init();message('signedOut');};
  $('search').oninput=renderCards; $('starter').onclick=()=>{editor(seed);editing=null;message('starterLoaded');}; $('newRecipe').onclick=()=>editor();
- $('close').onclick=()=>{show('detail',false);selected=null;resetCooking();};
+ $('close').onclick=()=>{show('detail',false);selected=null;communityVersion++;clearPhotoFiles();resetCooking();};
  $('edit').onclick=()=>{ if(!isAdmin()){message('notAllowed');return;} editor(selected); };
- $('cancel').onclick=$('cancelTop').onclick=()=>{show('editor',false);editing=null;}; $('saveRecipe').onclick=()=>run(save);
+ $('cancel').onclick=$('cancelTop').onclick=()=>{show('editor',false);editing=null;}; $('saveRecipe').onclick=()=>run(async()=>{const button=$('saveRecipe');button.disabled=true;show('editorError',false);try {await save();} catch(error) {$('editorError').textContent=error.message;show('editorError',true);} finally {button.disabled=false;}});
  $('originalLanguage').onchange=updateTranslationHeading; $('servings').oninput=renderDetail; $('dinner').onchange=renderDetail;
+ $('addIngredient').onclick=()=>{ingredientRows.push(['','','']);renderEditorRows();};$('addStep').onclick=()=>{stepRows.push([10,'']);renderEditorRows();};
+ $('photoFiles').onchange=e=>addPhotoFiles(e.target.files);$('cameraPhoto').onchange=e=>addPhotoFiles(e.target.files);$('uploadPhotos').onclick=()=>run(async()=>{try {await uploadPhotos();} catch(error) {$('photoStatus').textContent=t('photoError',{error:error.message});throw error;}});
+ $('coverFile').onchange=e=>{if(coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);coverPreviewUrl='';const file=e.target.files[0];if(file){coverPreviewUrl=URL.createObjectURL(file);$('coverPreview').src=coverPreviewUrl;}show('coverPreview',!!file);};
  $('delete').onclick=()=>{if(!selected) return; if(!isAdmin()){message('notAllowed');return;} if(!confirm(t('deleteConfirm')))return;run(async()=>{await db('/'+encodeURIComponent(selected.id),{method:'DELETE'});selected=null;resetCooking();show('detail',false);await loadRecipes();message('deleted');});};
  $('copyList').onclick=()=>run(async()=>{const r=localized(selected),count=validN($('servings').value,1,100);const text=r.name+' ('+t('servings',{count})+')\n'+r.ingredients.map(([n,u,name])=>'☐ '+(n?format(n*count/r.base)+' ':'')+(u?u+' ':'')+name).join('\n');try{await navigator.clipboard.writeText(text);}catch{throw Error(t('clipboardError'));}message('copied');});
  $('export').onclick=()=>{const blob=new Blob([JSON.stringify(recipes.map(({id,...r})=>r),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='family-recipes-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
