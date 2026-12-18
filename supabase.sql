@@ -52,7 +52,13 @@ create policy "ratings delete own or admin" on public.ratings for delete to auth
 
 create function public.photo_is_cover(photo_url text)
 returns boolean language sql stable security definer set search_path = ''
-as $$ select exists(select 1 from public.recipes where payload ->> 'image' = photo_url) $$;
+as $$
+  select exists(
+    select 1 from public.recipes
+    where payload ->> 'image' = photo_url
+       or jsonb_path_exists(payload, '$.stepPhotos[*][*] ? (@.url == $url)', jsonb_build_object('url', photo_url))
+  )
+$$;
 revoke all on function public.photo_is_cover(text) from public, anon;
 grant execute on function public.photo_is_cover(text) to authenticated;
 
