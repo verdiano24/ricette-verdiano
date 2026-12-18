@@ -1,50 +1,32 @@
 # Ricette Verdiano
 
-Ricettario statico per GitHub Pages. Pubblica `index.html`, `style.css`, `app.js`, `manifest.json` e `icons/` insieme. Firebase Authentication e Cloud Firestore rimangono nel progetto esistente; non eseguire migrazioni né cancellare dati. Il login resta memorizzato nel browser. Italiano è la lingua predefinita.
+Ricettario statico per GitHub Pages con Supabase Auth, Postgres e Storage. Pubblica `index.html`, `style.css`, `app.js`, `languages.js`, `manifest.json` e `icons/` insieme. Italiano è la lingua predefinita; sono disponibili anche inglese, spagnolo e russo.
 
-## Ricette e autorizzazioni
+## Migrazione da Firebase (da completare prima della pubblicazione)
 
-Le ricette continuano a usare `recipes/{id}` con `payload` JSON, `ownerUid` e `ownerName`. Gli ingredienti restano array `[quantità, unità, nome]` (la quantità può essere `null`); i passaggi restano `[minuti, istruzione]`. Le traduzioni facoltative mantengono lo stesso ordine e le stesse quantità/durate. Gli URL delle vecchie copertine non vengono modificati. Le ricette più vecchie senza nome autore non hanno un nome da mostrare.
+**La migrazione non è automatica.** Conserva Firebase e il sito attuale finché il nuovo progetto non è configurato e verificato. Il file esportato dalla vecchia app contiene le ricette e i nomi degli autori, ma non le valutazioni, le fotografie di galleria o gli ID dei documenti Firestore. Questo progetto di migrazione presuppone che non ci siano valutazioni o foto da trasferire. Se ne esistono, esportale separatamente e non procedere finché non è stata preparata una migrazione appropriata.
 
-Valutazioni e foto sono rispettivamente in `recipes/{id}/ratings/{uid}` e `recipes/{id}/photos/{id}`. Le valutazioni vengono lette dal server quando si apre la ricetta: non si aggiorna automaticamente una schermata già aperta su un altro dispositivo. La cancellazione di una ricetta non cancella automaticamente le sottocollezioni o i file ospitati.
+1. Nel progetto Supabase corretto, controlla le policy esistenti e poi esegui `supabase.sql` nel SQL Editor. Lo script crea tabelle, policy RLS e il bucket pubblico `recipe-photos`; non modifica Firebase. Eseguilo una sola volta su un progetto vuoto, dopo averne verificato il contenuto. Non attivare deployment automatici verso produzione prima di averlo testato.
+2. In Authentication → Providers → Email, disattiva **Confirm email** per consentire l'iscrizione senza SMTP. **Attenzione:** senza conferma chiunque può registrare l'indirizzo di un'altra persona prima del legittimo proprietario. Usare solo se il rischio è accettabile; disattivare la registrazione pubblica o configurare SMTP per maggiore sicurezza. Gli utenti esistenti dovranno creare nuovi account con una nuova password. I login Firebase precedenti non funzioneranno nel nuovo progetto.
+3. L'amministratore crea per primo il proprio account nell'app di prova. Nella pagina Authentication → Users copia il suo **User UID** Supabase (è diverso dall'UID Firebase). Nel SQL Editor esegui `insert into public.recipe_admins (user_id) values ('UID-SUPABASE');` sostituendo il valore con l'UID copiato. Non usare l'email o metadati modificabili dall'utente per conferire privilegi.
+4. Su un computer fidato con Node.js, genera un file SQL **privato** dalla copia JSON esportata:
 
-**Prima di distribuire l'interfaccia**, verificare e pubblicare manualmente `firestore.rules` nella console Firestore. Questo file sostituisce le regole del database: confrontarlo prima con eventuali regole di altre applicazioni, conservarne una copia e testarlo nell'emulatore. Il solo amministratore `qNDKaacEopQZOmTAN8JxoWH0wye2` può modificare o eliminare ricette; tutti gli utenti autenticati possono crearle. Le regole proteggono inoltre valutazioni e metadati delle foto. Non sono state pubblicate automaticamente.
+   ```sh
+   node prepare-import.js family-recipes-backup.json 0=fish,pasta 1=dessert > private-import.sql
+   ```
 
-## Fotografie: configurazione facoltativa
+   Gli indici partono da zero e le assegnazioni vanno verificate rispetto all'ordine del proprio backup. I nomi delle categorie sono `meat`, `fish`, `vegetarian`, `pasta`, `pizza`, `dessert`. Senza assegnazioni le categorie esistenti vengono conservate. Esegui il contenuto del file generato nel SQL Editor e confronta tutte le ricette con Firebase. Il file SQL contiene dati privati: **non commetterlo né pubblicarlo**. L'import è ripetibile con lo stesso file e ordine, senza sovrascrivere righe già importate.
+5. Gli UID Firebase originali vengono conservati in `legacy_owner_uid`; non corrispondono agli UID Supabase. Il nome autore viene conservato quando presente; alcune vecchie ricette non lo contengono. Solo l'amministratore può modificare ricette esistenti, quindi non viene assegnata automaticamente la proprietà ai nuovi account.
+6. Verifica accesso, creazione, amministrazione, divieti RLS, categorie, valutazioni e foto con account diversi. I file nel bucket pubblico sono accessibili a chiunque conosca l'URL. Verifica anche la rimozione delle proprie foto e il blocco della rimozione di una copertina; solo l'amministratore può cambiare la copertina. Eliminare una ricetta, oppure un errore di rete durante la rimozione di una foto, può lasciare file orfani nello Storage: controllare il bucket. Solo dopo il confronto dei dati e dei permessi pubblica il nuovo sito.
 
-Senza configurazione, anteprime e scelta file funzionano ma il caricamento mostra un messaggio esplicito. Un'opzione senza server sempre attivo è [Supabase Storage con autenticazione Firebase](https://supabase.com/docs/guides/auth/third-party/firebase-auth). Verificare [limiti e condizioni del piano gratuito](https://supabase.com/pricing) prima di attivarlo; non passare a un piano a pagamento senza consenso. I file in un bucket pubblico sono accessibili a chiunque conosca l'URL: non caricare immagini private.
-
-1. Creare un progetto Supabase sul piano gratuito. In Authentication, Third-Party Auth, registrare il progetto Firebase `ricette-verdiano` come da documentazione Supabase. Non registrare progetti Firebase non affidabili.
-2. Creare il bucket **pubblico** `recipe-photos`, limitando i tipi a `image/jpeg`, `image/png`, `image/webp` e la dimensione a 5 MiB. Il bucket pubblico consente solo la lettura pubblica; scrittura e cancellazione richiedono le policy seguenti.
-3. Eseguire nel SQL Editor del progetto Supabase queste policy. Controllare ed eliminare eventuali policy preesistenti più permissive sul bucket: le policy permissive PostgreSQL si combinano con OR. Non applicare queste policy ad altri bucket.
-
-```sql
-create policy "recipe photo uploads"
-on storage.objects for insert to authenticated
-with check (
-  bucket_id = 'recipe-photos'
-  and (storage.foldername(name))[1] = (auth.jwt() ->> 'sub')
-  and array_length(storage.foldername(name), 1) = 1
-);
-
-create policy "recipe photo admin deletion"
-on storage.objects for delete to authenticated
-using (
-  bucket_id = 'recipe-photos'
-  and (auth.jwt() ->> 'sub') = 'qNDKaacEopQZOmTAN8JxoWH0wye2'
-);
-```
-
-Non aggiungere policy di update o cancellazione per gli altri utenti. L'app non usa chiavi di servizio o upload anonimi. **Limite importante:** un utente può rimuovere dalla galleria i propri metadati, ma il file pubblico resta nel bucket; solo l'amministratore può eliminarlo dal dashboard. Questa restrizione evita che un utente cancelli il file usato come copertina ufficiale, ma non costituisce cancellazione definitiva. Per la rimozione definitiva, chiedere all'amministratore di rimuovere l'oggetto dopo aver verificato che non sia una copertina. Anche upload interrotti o ricette eliminate possono lasciare file orfani: controllare il bucket periodicamente.
-
-4. Supabase richiede il custom claim Firebase `role: "authenticated"` per ogni utente che carica foto. Un amministratore deve assegnarlo **anche agli account esistenti e a ogni nuovo account**, preservando gli altri custom claim, tramite Firebase Admin SDK in un ambiente fidato; fare rinnovare il token disconnettendo e ricollegando l'utente. Esempio concettuale: leggere `user.customClaims`, poi chiamare `setCustomUserClaims(uid, {...user.customClaims, role: 'authenticated'})`. Le credenziali Admin SDK non vanno mai nel repository o nel browser. Consultare la documentazione Supabase per la procedura completa. Senza questo passaggio gli upload vengono rifiutati.
-5. In `app.js`, impostare `PHOTO_STORAGE.url` all'URL HTTPS del progetto Supabase senza slash finale e `PHOTO_STORAGE.anonKey` alla chiave pubblica anon/publishable compatibile con le API Storage. Lasciare `bucket` invariato. In `firestore.rules`, sostituire `https://YOUR_PROJECT.supabase.co` con lo **stesso URL**, poi pubblicare le regole solo dopo averle verificate. Non inserire mai la `service_role` key. Le chiavi pubbliche non sostituiscono le policy RLS.
-6. Verificare con due account distinti che ognuno possa caricare solo nel proprio percorso, che non possa sovrascrivere o cancellare oggetti e che solo l'amministratore possa eliminare file. Verificare anche le regole Firestore prima dell'uso reale. La foto scelta durante la creazione diventa la copertina; successivamente solo l'amministratore può cambiare il campo copertina. Le foto di galleria non modificano la ricetta.
+Per ora non sono configurate email di recupero: l'utente deve contattare l'amministratore. Un amministratore può impostare una nuova password tramite [`updateUserById`](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid) in un ambiente fidato; **non inserire mai chiavi `secret`/`service_role` nell'app, nel repository o in chat**. Il normale recupero via email richiede una configurazione SMTP e una funzione di recupero nell'app.
 
 ## Uso
 
 Gli ingredienti e i passaggi si aggiungono e riordinano nell'editor. Lasciare vuota la quantità per «sale q.b.»; i valori numerici si adattano alle porzioni. Per le traduzioni degli ingredienti usare una riga `quantità | unità | nome`, e per i passaggi `minuti | istruzione`; lasciare vuota la sezione per usare l'originale. I timer funzionano mentre la pagina rimane aperta. La timeline conta a ritroso dall'ora del servizio.
 
-Il menu delle categorie filtra le ricette insieme alla ricerca. Nell'editor si possono selezionare più categorie per la stessa ricetta. Le ricette esistenti senza categorie rimangono in «Tutte» e «Senza categoria»; l'amministratore può assegnare loro le categorie modificandole. Le categorie sono salvate nel `payload` della ricetta, senza migrazioni.
+Il menu delle categorie filtra le ricette insieme alla ricerca. Nell'editor si possono selezionare più categorie per la stessa ricetta. Le ricette senza categorie rimangono in «Tutte» e «Senza categoria».
 
-Il progetto conserva il manifest e le icone esistenti. Non include un service worker, quindi non promette funzionamento offline. Per l'installazione usare un'origine HTTPS e le opzioni del browser; su iOS usare «Aggiungi alla schermata Home».
+Le nuove ricette vengono tradotte automaticamente nelle altre tre lingue da [MyMemory](https://mymemory.translated.net/doc/spec.php), salvo disattivazione nell'editor. Il testo viene inviato al servizio di terze parti; non inviare contenuti riservati. Il servizio gratuito ha limiti e può non essere disponibile. Le traduzioni automatiche possono contenere errori: verificarle prima di cucinare. Se la traduzione fallisce, riprovare oppure disattivarla per salvare il testo originale. Le traduzioni si possono correggere scegliendo la lingua nell'editor. Modificando l'originale, una traduzione automatica non più aggiornata viene conservata ma sostituita nella visualizzazione dal testo originale, con un avviso, finché non viene corretta manualmente. Le ricette precedenti non vengono tradotte automaticamente.
+
+Il progetto conserva il manifest e le icone esistenti. Non include un service worker, quindi non promette funzionamento offline.
