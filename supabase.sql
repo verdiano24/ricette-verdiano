@@ -42,8 +42,29 @@ alter table public.photos enable row level security;
 
 create policy "recipes read" on public.recipes for select to authenticated using (true);
 create policy "recipes create" on public.recipes for insert to authenticated with check (owner_uid = auth.uid() and length(owner_name) > 0 and legacy_owner_uid is null);
-create policy "recipes edit admin" on public.recipes for update to authenticated using (public.is_recipe_admin()) with check (public.is_recipe_admin());
+create policy "recipes edit owner or admin" on public.recipes for update to authenticated
+  using (owner_uid = auth.uid() or public.is_recipe_admin())
+  with check (owner_uid = auth.uid() or public.is_recipe_admin());
 create policy "recipes delete admin" on public.recipes for delete to authenticated using (public.is_recipe_admin());
+
+create function public.protect_recipe_ownership_and_cover()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if current_user = 'authenticated' and not public.is_recipe_admin() and (
+    new.id is distinct from old.id
+    or new.owner_uid is distinct from old.owner_uid
+    or new.owner_name is distinct from old.owner_name
+    or new.legacy_owner_uid is distinct from old.legacy_owner_uid
+    or new.payload -> 'image' is distinct from old.payload -> 'image'
+  ) then
+    raise exception 'Only an administrator can change recipe ownership or cover' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+create trigger protect_recipe_ownership_and_cover before update on public.recipes
+  for each row execute function public.protect_recipe_ownership_and_cover();
 
 create policy "ratings read" on public.ratings for select to authenticated using (true);
 create policy "ratings create own" on public.ratings for insert to authenticated with check (id = auth.uid());

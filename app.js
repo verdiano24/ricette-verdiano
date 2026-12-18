@@ -24,6 +24,7 @@
  }
  };
  Object.assign(translations.it, {
+ editNotAllowed:'Puoi modificare solo le tue ricette.',coverAdminOnly:'Solo l’amministratore può cambiare la copertina dopo la creazione.',
  stepPhotos:'Fotografie del passaggio',stepPhotosHelp:'Puoi selezionare più immagini (JPEG, PNG o WebP, massimo 5 MB ciascuna).',stepPhotoRemove:'Rimuovi fotografia',stepPhotoConfirm:'Rimuovere questa fotografia dal passaggio?',stepPhotoAlt:'Fotografia del passaggio {count}',stepPhotoUploading:'Caricamento fotografie dei passaggi…',stepPhotoCleanup:'Impossibile eliminare alcune fotografie caricate dallo spazio di archiviazione: {error}',
  autoTranslate:'Traduci automaticamente nelle altre lingue',translationDisclosure:'Il testo della ricetta sarà inviato a MyMemory per la traduzione. Le traduzioni automatiche possono contenere errori.',translationWorking:'Traduzione della ricetta in corso…',translationFailed:'Impossibile tradurre la ricetta: {error}. Riprova oppure disattiva la traduzione automatica per salvare l’originale.',draftChanged:'La ricetta è cambiata durante la traduzione. Salvala di nuovo.',translationTarget:'Lingua della traduzione',translationOutdated:'Alcune traduzioni automatiche non sono aggiornate. Viene mostrato il testo originale: verifica il contenuto prima di cucinare.',spanish:'spagnolo',russian:'russo',confirmationRequired:'La conferma email è abilitata. Contatta l’amministratore.',authNote:'La registrazione non verifica l’email. Per reimpostare la password contatta l’amministratore.',
  categoryMenuLabel:'Categorie delle ricette', categoryAll:'Tutte', categoryMeat:'Carne', categoryFish:'Pesce', categoryVegetarian:'Vegetariano', categoryPasta:'Pasta', categoryPizza:'Pizza', categoryDessert:'Dolci', categoryFit:'Fit', categoryUncategorized:'Senza categoria', categoryEditor:'Categorie', categoryHelp:'Seleziona tutte le categorie adatte alla ricetta.', categoryEmpty:'Nessuna ricetta in questa categoria.', categorySearchEmpty:'Nessuna ricetta trovata in questa categoria.',
@@ -33,6 +34,7 @@
  coverFile:'Oppure scegli una fotografia di copertina', coverFailed:'Ricetta creata, ma la fotografia non è stata aggiunta: {error}', securityNote:'Consulta il file firestore.rules prima di pubblicare le regole nella console Firebase.'
  });
  Object.assign(translations.en, {
+ editNotAllowed:'You can only edit your own recipes.',coverAdminOnly:'Only the administrator can change the cover after creation.',
  stepPhotos:'Step photographs',stepPhotosHelp:'Choose multiple images (JPEG, PNG or WebP, up to 5 MB each).',stepPhotoRemove:'Remove photo',stepPhotoConfirm:'Remove this photo from the step?',stepPhotoAlt:'Photograph for step {count}',stepPhotoUploading:'Uploading step photographs…',stepPhotoCleanup:'Some uploaded photographs could not be deleted from storage: {error}',
  autoTranslate:'Automatically translate into the other languages',translationDisclosure:'Recipe text will be sent to MyMemory for translation. Machine translations may contain errors.',translationWorking:'Translating the recipe…',translationFailed:'Could not translate the recipe: {error}. Retry or turn off automatic translation to save the original.',draftChanged:'The recipe changed during translation. Please save it again.',translationTarget:'Translation language',translationOutdated:'Some automatic translations are out of date. The original text is shown: check the content before cooking.',spanish:'Spanish',russian:'Russian',confirmationRequired:'Email confirmation is enabled. Contact the administrator.',authNote:'Sign-up does not verify email addresses. Contact the administrator to reset your password.',
  categoryMenuLabel:'Recipe categories', categoryAll:'All', categoryMeat:'Meat', categoryFish:'Fish', categoryVegetarian:'Vegetarian', categoryPasta:'Pasta', categoryPizza:'Pizza', categoryDessert:'Dessert', categoryFit:'Fit', categoryUncategorized:'Uncategorized', categoryEditor:'Categories', categoryHelp:'Select all categories that fit this recipe.', categoryEmpty:'No recipes in this category yet.', categorySearchEmpty:'No recipes found in this category.',
@@ -70,6 +72,7 @@
  let checkedSteps = new Set(), timers = new Map(), editorVersion = 0, editorRevision = 0;
  let ratings = [], photos = [], photoFiles = [], previewUrls = [], coverPreviewUrl = '', communityVersion = 0;
  const isAdmin = () => !!session && admin;
+ const canEdit = recipe => !!session && !!recipe && (isAdmin() || recipe.ownerUid === session.uid);
 
  function localize() {
  document.documentElement.lang = language;
@@ -207,7 +210,7 @@
  $('title').textContent=r.name; $('description').textContent=r.description || '';
  $('translationWarning').textContent=t('translationOutdated');show('translationWarning',r.translationOutdated);
  if ($('author')) $('author').textContent = r.ownerName ? t('addedBy',{name:r.ownerName}) : '';
- show('edit', isAdmin()); show('delete', isAdmin());
+ show('edit', canEdit(selected)); show('delete', isAdmin());
  const ul=$('ingredients'); ul.replaceChildren();
  for (const [n,u,name] of r.ingredients) { const li=document.createElement('li'); li.textContent=(n?format(n*ratio)+' ':'')+(u?u+' ':'')+name; ul.append(li); }
  const [hours,minutes]=($('dinner').value || '20:00').split(':').map(Number), end=hours*60+minutes;
@@ -332,6 +335,7 @@
  show('autoTranslationOption',!editing);$('autoTranslate').checked=!editing;$('translationProgress').textContent='';
  show('editorError',false);
  $('coverFile').value='';if(coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);coverPreviewUrl='';show('coverPreview',false);show('coverUpload',!editing);
+ $('image').readOnly=!!editing && !isAdmin();show('coverAdminNote',$('image').readOnly);
  $('editorHeading').textContent=t(editing?'editRecipe':'newRecipe');
  $('originalLanguage').value=r?.originalLanguage || 'it'; $('name').value=r?.name || ''; $('desc').value=r?.description || ''; $('image').value=r?.image || ''; $('base').value=r?.base || 5;
  $('categoryChoices').querySelectorAll('input').forEach(input=>{input.checked=Array.isArray(r?.categories) && r.categories.includes(input.value);});
@@ -407,16 +411,17 @@
  if(failure) throw failure;
  }
  async function save() {
- if (editing && !isAdmin()) throw Error(t('notAllowed'));
+ const old=recipes.find(r=>r.id===editing);
+ if (editing && !canEdit(old)) throw Error(t('editNotAllowed'));
  const version=editorVersion, revision=editorRevision, uid=session?.uid;
  const name=$('name').value.trim(), base=Number($('base').value), image=$('image').value.trim();
  if(!name || !Number.isInteger(base) || base<1 || base>100) throw Error(t('invalidRecipe'));
- if(image && !imageUrl(image)) throw Error(t('invalidImage'));
+ if((!editing || isAdmin()) && image && !imageUrl(image)) throw Error(t('invalidImage'));
  const ingredients=ingredientRows.map(([n,u,text],i)=>{if (!text.trim() || (n!=='' && n!==null && (!Number.isFinite(Number(n)) || Number(n)<0))) throw Error(t('invalidNumber',{line:i+1})); return [n==='' || n===null ? null : Number(n),u,text.trim()];});
  const steps=stepRows.map(([n,text],i)=>{if (!text.trim() || !Number.isInteger(Number(n)) || Number(n)<=0) throw Error(t('invalidNumber',{line:i+1})); return [Number(n),text.trim()];});
  if(!ingredients.length || !steps.length) throw Error(t('missingLines'));
  storeTranslationDraft();
- const originalLanguage=$('originalLanguage').value, old=recipes.find(r=>r.id===editing), savedTranslations={...old?.translations};
+ const originalLanguage=$('originalLanguage').value, savedTranslations={...old?.translations};
  for(const [target,draft] of Object.entries(translationDrafts)) {
  if(target===originalLanguage) continue;
  const ti=parseLines(draft.ingredients,'ingredient'), ts=parseLines(draft.steps,'step');
@@ -430,7 +435,8 @@
  }
  const {id:ignored, ownerUid:_o, ownerName:_n, ...existing}=old || {};
  const categories=[...(Array.isArray(existing.categories) ? existing.categories.filter(c=>!Object.hasOwn(categoryKeys,c)) : []),...Array.from($('categoryChoices').querySelectorAll('input:checked'),input=>input.value)];
- const recipe={...existing,name,description:$('desc').value.trim(),base,ingredients,steps,originalLanguage,image,categories,translations:savedTranslations};
+ const recipe={...existing,name,description:$('desc').value.trim(),base,ingredients,steps,originalLanguage,categories,translations:savedTranslations};
+ if(!editing || isAdmin()) recipe.image=image;
  if (!editing && $('autoTranslate').checked) {
  $('translationProgress').textContent=t('translationWorking');
  try {await translateRecipe(recipe);} catch(error) {throw Error(t('translationFailed',{error:error.message}));}
@@ -574,7 +580,7 @@
  $('search').oninput=renderCards; $('starter').onclick=()=>{editor(seed);editing=null;message('starterLoaded');}; $('newRecipe').onclick=()=>editor();
  $('categoryMenu').onclick=e=>{const button=e.target.closest('button[data-category]');if(!button)return;activeCategory=button.dataset.category;renderCards();};
  $('close').onclick=()=>{show('detail',false);selected=null;communityVersion++;clearPhotoFiles();resetCooking();};
- $('edit').onclick=()=>{ if(!isAdmin()){message('notAllowed');return;} editor(selected); };
+ $('edit').onclick=()=>{ if(!canEdit(selected)){message('editNotAllowed');return;} editor(selected); };
  $('cancel').onclick=$('cancelTop').onclick=()=>{editorVersion++;clearStepPreviews();show('editor',false);editing=null;}; $('saveRecipe').onclick=()=>run(async()=>{const button=$('saveRecipe'),version=editorVersion;button.disabled=true;show('editorError',false);try {await save();} catch(error) {if(version===editorVersion){$('editorError').textContent=error.message;show('editorError',true);}} finally {button.disabled=false;}});
  $('originalLanguage').onchange=()=>{storeTranslationDraft();resetTranslationTargets(currentTranslationTarget);};
  $('translationTarget').onchange=e=>{storeTranslationDraft();loadTranslationDraft(e.target.value);};
