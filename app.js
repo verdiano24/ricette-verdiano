@@ -37,12 +37,14 @@
  }
  };
  Object.assign(translations.it, {
+ categoryMenuLabel:'Categorie delle ricette', categoryAll:'Tutte', categoryMeat:'Carne', categoryFish:'Pesce', categoryVegetarian:'Vegetariano', categoryPasta:'Pasta', categoryPizza:'Pizza', categoryDessert:'Dolci', categoryUncategorized:'Senza categoria', categoryEditor:'Categorie', categoryHelp:'Seleziona tutte le categorie adatte alla ricetta.', categoryEmpty:'Nessuna ricetta in questa categoria.', categorySearchEmpty:'Nessuna ricetta trovata in questa categoria.',
  ratingsTitle:'Le vostre valutazioni', yourRating:'La tua valutazione', ratingSummary:'{average}/5 · {count} valutazioni', noRatings:'Ancora nessuna valutazione', rateStar:'{count} stelle', deleteRating:'Elimina valutazione', deleteRatingConfirm:'Eliminare questa valutazione?',
  photosTitle:'Le vostre fotografie', photosHelp:'Condividi un momento dalla tua cucina.', choosePhotos:'Scegli fotografie', takePhoto:'Scatta una fotografia', uploadPhotos:'Carica fotografie', photoNotConfigured:'Il caricamento delle foto non è ancora configurato. Consulta il README.', photoLoading:'Caricamento…', photoUploaded:'Fotografie caricate.', photoDelete:'Rimuovi dalla galleria', photoDeleteConfirm:'Rimuovere dalla galleria? Il file pubblico rimarrà nello spazio di archiviazione finché un amministratore non lo eliminerà.', photoCover:'Imposta come copertina', photoCoverConfirm:'Cambiare la copertina della ricetta?', photoInvalid:'Scegli immagini JPEG, PNG o WebP fino a 5 MB.', photoSelect:'Scegli almeno una fotografia.', photoBy:'Foto di {name}', photoError:'Impossibile caricare le fotografie: {error}',
  addIngredient:'+ Aggiungi ingrediente', addStep:'+ Aggiungi passaggio', quantity:'Quantità', unit:'Unità', ingredient:'Ingrediente', instruction:'Istruzione', duration:'Minuti', moveUp:'Sposta su', moveDown:'Sposta giù', remove:'Rimuovi', stepNumber:'Passaggio {count}', noUnit:'Nessuna unità', translationHelp:'Facoltativo. Per ingredienti e passaggi tradotti usa una riga per ciascun elemento, con quantità e durate uguali agli originali.',
  coverFile:'Oppure scegli una fotografia di copertina', coverFailed:'Ricetta creata, ma la fotografia non è stata aggiunta: {error}', securityNote:'Consulta il file firestore.rules prima di pubblicare le regole nella console Firebase.'
  });
  Object.assign(translations.en, {
+ categoryMenuLabel:'Recipe categories', categoryAll:'All', categoryMeat:'Meat', categoryFish:'Fish', categoryVegetarian:'Vegetarian', categoryPasta:'Pasta', categoryPizza:'Pizza', categoryDessert:'Dessert', categoryUncategorized:'Uncategorized', categoryEditor:'Categories', categoryHelp:'Select all categories that fit this recipe.', categoryEmpty:'No recipes in this category yet.', categorySearchEmpty:'No recipes found in this category.',
  ratingsTitle:'Community ratings', yourRating:'Your rating', ratingSummary:'{average}/5 · {count} ratings', noRatings:'No ratings yet', rateStar:'{count} stars', deleteRating:'Delete rating', deleteRatingConfirm:'Delete this rating?',
  photosTitle:'Community photographs', photosHelp:'Share a moment from your kitchen.', choosePhotos:'Choose photos', takePhoto:'Take a photo', uploadPhotos:'Upload photos', photoNotConfigured:'Photo uploads are not configured yet. See the README.', photoLoading:'Uploading…', photoUploaded:'Photos uploaded.', photoDelete:'Remove from gallery', photoDeleteConfirm:'Remove from the gallery? The public file will remain in storage until an administrator deletes it.', photoCover:'Set as cover', photoCoverConfirm:'Change the recipe cover?', photoInvalid:'Choose JPEG, PNG or WebP images up to 5 MB.', photoSelect:'Choose at least one photo.', photoBy:'Photo by {name}', photoError:'Could not upload photos: {error}',
  addIngredient:'+ Add ingredient', addStep:'+ Add step', quantity:'Quantity', unit:'Unit', ingredient:'Ingredient', instruction:'Instruction', duration:'Minutes', moveUp:'Move up', moveDown:'Move down', remove:'Remove', stepNumber:'Step {count}', noUnit:'No unit', translationHelp:'Optional. Use one line per translated ingredient or step, with the same quantities and durations as the originals.',
@@ -70,6 +72,8 @@
  })();
 
  let config = FIREBASE_CONFIG, session = null, recipes = [], selected = null, editing = null;
+ const categoryKeys = {meat:'categoryMeat',fish:'categoryFish',vegetarian:'categoryVegetarian',pasta:'categoryPasta',pizza:'categoryPizza',dessert:'categoryDessert'};
+ let activeCategory = 'all';
  let checkedSteps = new Set(), timers = new Map();
  let ratings = [], photos = [], photoFiles = [], previewUrls = [], coverPreviewUrl = '', communityVersion = 0;
  const isAdmin = () => !!session && session.uid === ADMIN_UID;
@@ -173,8 +177,10 @@
  function renderCards() {
  const box=$('cards'); box.replaceChildren();
  const q=$('search').value.trim().toLocaleLowerCase(language);
- const filtered=recipes.filter(r => { const item=localized(r); return [r.name,r.description,item.name,item.description,r.ownerName].join(' ').toLocaleLowerCase(language).includes(q); });
- if (!filtered.length) { const p=document.createElement('p'); p.className='empty'; p.textContent=t(recipes.length ? 'noResults' : 'noRecipes'); box.append(p); }
+ $('collectionTitle').textContent=t(activeCategory==='all' ? 'allRecipes' : activeCategory==='uncategorized' ? 'categoryUncategorized' : categoryKeys[activeCategory]);
+ $('categoryMenu').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===activeCategory)));
+ const filtered=recipes.filter(r => { const item=localized(r), categories=Array.isArray(r.categories) ? r.categories : []; const categoryMatch=activeCategory==='all' || (activeCategory==='uncategorized' ? !categories.some(c=>Object.hasOwn(categoryKeys,c)) : categories.includes(activeCategory)); return categoryMatch && [r.name,r.description,item.name,item.description,r.ownerName].join(' ').toLocaleLowerCase(language).includes(q); });
+ if (!filtered.length) { const p=document.createElement('p'); p.className='empty'; p.textContent=t(!recipes.length ? 'noRecipes' : activeCategory==='all' ? 'noResults' : q ? 'categorySearchEmpty' : 'categoryEmpty'); box.append(p); }
  for (const recipe of filtered) {
  const r=localized(recipe), card=document.createElement('button'); card.className='recipe-card'; card.type='button';
  const photo=document.createElement('div'); photo.className='recipe-image';
@@ -281,6 +287,7 @@
  $('coverFile').value='';if(coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);coverPreviewUrl='';show('coverPreview',false);show('coverUpload',!editing);
  $('editorHeading').textContent=t(editing?'editRecipe':'newRecipe');
  $('originalLanguage').value=r?.originalLanguage || 'it'; $('name').value=r?.name || ''; $('desc').value=r?.description || ''; $('image').value=r?.image || ''; $('base').value=r?.base || 5;
+ $('categoryChoices').querySelectorAll('input').forEach(input=>{input.checked=Array.isArray(r?.categories) && r.categories.includes(input.value);});
  ingredientRows=(r?.ingredients || [[null,'','']]).map(x=>[...x]); stepRows=(r?.steps || [[10,'']]).map(x=>[...x]);
  const tr=r?.translations?.[$('originalLanguage').value === 'it' ? 'en' : 'it'] || {};
  $('translatedName').value=tr.name || ''; $('translatedDesc').value=tr.description || ''; $('translatedIngredients').value=(tr.ingredients || []).map(x=>x.join(' | ')).join('\n'); $('translatedSteps').value=(tr.steps || []).map(x=>x.join(' | ')).join('\n');
@@ -309,7 +316,8 @@
  const originalLanguage=$('originalLanguage').value, other=originalLanguage==='it'?'en':'it', old=recipes.find(r=>r.id===editing);
  const tr={name:$('translatedName').value.trim(),description:$('translatedDesc').value.trim(),ingredients:ti,steps:ts};
  const {id:ignored, ownerUid:_o, ownerName:_n, ...existing}=old || {};
- const recipe={...existing,name,description:$('desc').value.trim(),base,ingredients,steps,originalLanguage,image,translations:{...existing.translations,[other]:tr}};
+ const categories=[...(Array.isArray(existing.categories) ? existing.categories.filter(c=>!Object.hasOwn(categoryKeys,c)) : []),...Array.from($('categoryChoices').querySelectorAll('input:checked'),input=>input.value)];
+ const recipe={...existing,name,description:$('desc').value.trim(),base,ingredients,steps,originalLanguage,image,categories,translations:{...existing.translations,[other]:tr}};
  let id, cover;
  if (editing) {
  // Admin edit: change only the recipe content, keep the original author
@@ -426,6 +434,7 @@
  $('signin').onclick=()=>run(()=>authCall('signin')); $('signup').onclick=()=>run(()=>authCall('signup'));
  $('logout').onclick=()=>{session=null;clearSession();recipes=[];selected=null;resetCooking();show('detail',false);show('editor',false);init();message('signedOut');};
  $('search').oninput=renderCards; $('starter').onclick=()=>{editor(seed);editing=null;message('starterLoaded');}; $('newRecipe').onclick=()=>editor();
+ $('categoryMenu').onclick=e=>{const button=e.target.closest('button[data-category]');if(!button)return;activeCategory=button.dataset.category;renderCards();};
  $('close').onclick=()=>{show('detail',false);selected=null;communityVersion++;clearPhotoFiles();resetCooking();};
  $('edit').onclick=()=>{ if(!isAdmin()){message('notAllowed');return;} editor(selected); };
  $('cancel').onclick=$('cancelTop').onclick=()=>{show('editor',false);editing=null;}; $('saveRecipe').onclick=()=>run(async()=>{const button=$('saveRecipe');button.disabled=true;show('editorError',false);try {await save();} catch(error) {$('editorError').textContent=error.message;show('editorError',true);} finally {button.disabled=false;}});

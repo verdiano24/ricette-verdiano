@@ -45,4 +45,6 @@ Non aggiungere policy di update o cancellazione per gli altri utenti. L'app non 
 
 Gli ingredienti e i passaggi si aggiungono e riordinano nell'editor. Lasciare vuota la quantità per «sale q.b.»; i valori numerici si adattano alle porzioni. Per le traduzioni degli ingredienti usare una riga `quantità | unità | nome`, e per i passaggi `minuti | istruzione`; lasciare vuota la sezione per usare l'originale. I timer funzionano mentre la pagina rimane aperta. La timeline conta a ritroso dall'ora del servizio.
 
+Il menu delle categorie filtra le ricette insieme alla ricerca. Nell'editor si possono selezionare più categorie per la stessa ricetta. Le ricette esistenti senza categorie rimangono in «Tutte» e «Senza categoria»; l'amministratore può assegnare loro le categorie modificandole. Le categorie sono salvate nel `payload` della ricetta, senza migrazioni.
+
 Il progetto conserva il manifest e le icone esistenti. Non include un service worker, quindi non promette funzionamento offline. Per l'installazione usare un'origine HTTPS e le opzioni del browser; su iOS usare «Aggiungi alla schermata Home».

@@ -58,7 +58,17 @@
  </div>
  <section id="app" class="hidden">
  <div class="collection-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="collectionEyebrow">IL NOSTRO RICETTARIO</span></p><h2 data-i18n-html="collectionTitle">A tavola, <em>insieme.</em></h2><p class="muted" data-i18n="collectionIntro">Le ricette di famiglia, tutti i ricordi e tanti nuovi piatti da condividere.</p></div><button id="newRecipe" class="button primary"><span class="plus">+</span> <span data-i18n="addRecipe">Aggiungi ricetta</span></button></div>
- <div class="collection-toolbar"><div><p class="eyebrow" data-i18n="browseEyebrow">DA CUCINARE CON AMORE</p><h2 data-i18n="allRecipes">Tutte le ricette</h2></div><div class="toolbar-actions"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchLabel" placeholder="Cerca una ricetta..." aria-label="Cerca ricette"></label><button id="starter" class="button subtle" data-i18n="addStarter">Ricetta di esempio</button><button id="export" class="button subtle" data-i18n="export">Esporta</button></div></div>
+ <nav id="categoryMenu" class="category-menu" data-i18n-aria-label="categoryMenuLabel" aria-label="Categorie delle ricette">
+ <button type="button" data-category="all" data-i18n="categoryAll" aria-pressed="true">Tutte</button>
+ <button type="button" data-category="meat" data-i18n="categoryMeat" aria-pressed="false">Carne</button>
+ <button type="button" data-category="fish" data-i18n="categoryFish" aria-pressed="false">Pesce</button>
+ <button type="button" data-category="vegetarian" data-i18n="categoryVegetarian" aria-pressed="false">Vegetariano</button>
+ <button type="button" data-category="pasta" data-i18n="categoryPasta" aria-pressed="false">Pasta</button>
+ <button type="button" data-category="pizza" data-i18n="categoryPizza" aria-pressed="false">Pizza</button>
+ <button type="button" data-category="dessert" data-i18n="categoryDessert" aria-pressed="false">Dolci</button>
+ <button type="button" data-category="uncategorized" data-i18n="categoryUncategorized" aria-pressed="false">Senza categoria</button>
+ </nav>
+ <div class="collection-toolbar"><div><p class="eyebrow" data-i18n="browseEyebrow">DA CUCINARE CON AMORE</p><h2 id="collectionTitle" data-i18n="allRecipes">Tutte le ricette</h2></div><div class="toolbar-actions"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchLabel" placeholder="Cerca una ricetta..." aria-label="Cerca ricette"></label><button id="starter" class="button subtle" data-i18n="addStarter">Ricetta di esempio</button><button id="export" class="button subtle" data-i18n="export">Esporta</button></div></div>
  <div id="cards" class="recipe-grid"></div>
  <section id="detail" class="panel detail hidden">
  <div class="section-top"><div><p class="eyebrow" data-i18n="recipeEyebrow">DALLA NOSTRA CUCINA</p><h2 id="title"></h2><p id="description" class="muted"></p></div><div class="actions"><button id="edit" class="button outline" data-i18n="edit">Modifica</button><button id="delete" class="button danger" data-i18n="delete">Elimina</button><button id="close" class="icon-button" data-i18n-aria-label="close" aria-label="Chiudi">×</button></div></div>
@@ -70,6 +80,14 @@
  <section id="editor" class="panel editor hidden">
  <div class="section-top"><div><p class="eyebrow" data-i18n="editorEyebrow">DAL TUO RICETTARIO</p><h2 id="editorHeading"></h2><p class="muted" data-i18n="editorIntro">Conserva una ricetta da condividere con tutta la famiglia.</p></div><button id="cancelTop" class="icon-button" data-i18n-aria-label="close" aria-label="Chiudi">×</button></div>
  <div class="form-grid"><div><label for="originalLanguage" data-i18n="originalLanguage">Lingua originale</label><select id="originalLanguage"><option value="it">Italiano</option><option value="en">English</option></select></div><div><label for="base" data-i18n="baseServings">Porzioni della ricetta</label><input id="base" type="number" min="1" max="100" value="5"></div></div>
+ <fieldset class="category-field"><legend data-i18n="categoryEditor">Categorie</legend><p class="small muted" data-i18n="categoryHelp">Seleziona tutte le categorie adatte alla ricetta.</p><div id="categoryChoices" class="category-choices">
+ <label><input type="checkbox" value="meat"><span data-i18n="categoryMeat">Carne</span></label>
+ <label><input type="checkbox" value="fish"><span data-i18n="categoryFish">Pesce</span></label>
+ <label><input type="checkbox" value="vegetarian"><span data-i18n="categoryVegetarian">Vegetariano</span></label>
+ <label><input type="checkbox" value="pasta"><span data-i18n="categoryPasta">Pasta</span></label>
+ <label><input type="checkbox" value="pizza"><span data-i18n="categoryPizza">Pizza</span></label>
+ <label><input type="checkbox" value="dessert"><span data-i18n="categoryDessert">Dolci</span></label>
+ </div></fieldset>
  <label for="name" data-i18n="recipeName">Nome della ricetta</label><input id="name" required>
  <label for="desc" data-i18n="description">Descrizione</label><textarea id="desc" rows="2"></textarea>
  <label for="image" data-i18n="imageUrl">URL della fotografia (facoltativo)</label><input id="image" type="url" placeholder="https://...">
